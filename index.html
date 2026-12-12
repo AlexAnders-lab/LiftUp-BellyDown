@@ -270,9 +270,21 @@
     @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
     /* ---------- v8: языки, RTL, техника ---------- */
     .top-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-    .lang-bar { display: flex; gap: 4px; flex-shrink: 0; }
-    .lang-bar button { min-width: 40px; min-height: 36px; padding: 0 8px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit; font-size: .8125rem; font-weight: 700; letter-spacing: .02em; }
-    .lang-bar button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+    /* v10.5: один объёмный глобус вместо ряда кнопок; по нажатию — список языков */
+    .lang-pick { position: relative; flex-shrink: 0; }
+    .globe-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px 0 10px; border-radius: 999px; border: 0; font: inherit; font-size: .875rem; font-weight: 800; letter-spacing: .04em; color: #fff;
+      background: radial-gradient(circle at 30% 25%, #6f93ec 0%, #3a63c9 45%, #1f4fb8 100%); box-shadow: 0 3px 0 #143479, 0 6px 12px rgba(20,52,121,.28), inset 0 1px 0 rgba(255,255,255,.35); transition: transform .06s, box-shadow .06s; }
+    .globe-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #143479, 0 2px 6px rgba(20,52,121,.25), inset 0 1px 0 rgba(255,255,255,.3); }
+    .globe-btn[aria-expanded="true"] { transform: translateY(1px); box-shadow: 0 2px 0 #143479, 0 3px 8px rgba(20,52,121,.25), inset 0 1px 0 rgba(255,255,255,.3); }
+    .globe-btn .globe { width: 24px; height: 24px; fill: rgba(255,255,255,.16); stroke: #fff; stroke-width: 1.5; }
+    .globe-btn:focus-visible { outline: 3px solid #f2b705; outline-offset: 2px; }
+    .lang-menu { position: absolute; top: calc(100% + 8px); inset-inline-end: 0; z-index: 55; min-width: 196px; padding: 6px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 12px 28px rgba(0,0,0,.18); display: grid; gap: 2px; }
+    .lang-menu[hidden] { display: none; }
+    .lang-menu button { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border: 0; border-radius: 10px; background: transparent; color: var(--text); font: inherit; font-size: .9375rem; text-align: start; }
+    .lang-menu button b { min-width: 28px; font-size: .75rem; letter-spacing: .04em; color: var(--muted); }
+    .lang-menu button[aria-pressed="true"] { background: var(--text); color: var(--surface); }
+    .lang-menu button[aria-pressed="true"] b { color: inherit; }
+    .lang-menu button[aria-pressed="true"]::after { content: "✓"; margin-inline-start: auto; font-weight: 800; }
     [dir="rtl"] .switch input::after { left: auto; right: 3px; }
     [dir="rtl"] .switch input:checked::after { transform: translateX(-20px); }
     [dir="rtl"] .num-in, [dir="rtl"] .stepper { direction: ltr; }
@@ -369,7 +381,6 @@
     .rest-bar { border-radius: 18px; }
     .rest-bar .rest-meter span { background: var(--blue); }
     .rest-bar.over { border-color: var(--blue); }
-    .lang-bar button[aria-pressed="true"] { background: var(--text); color: var(--surface); border-color: var(--text); }
 
     /* Схема блинов: одна сторона грифа. В RTL зеркалится вместе с флексом. */
     .plates { display: flex; align-items: center; gap: 2px; min-height: 40px; }
@@ -590,11 +601,15 @@
 <div class="app">
   <header class="top">
     <div class="top-row"><div class="kicker" id="kicker">TrainingTracker · 5/3/1</div>
-      <div class="lang-bar" role="group" aria-label="Language · Язык · שפה · اللغة">
-        <button type="button" data-action="lang" data-lang="ru" lang="ru" aria-label="Русский">RU</button>
-        <button type="button" data-action="lang" data-lang="en" lang="en" aria-label="English">EN</button>
-        <button type="button" data-action="lang" data-lang="he" lang="he" aria-label="עברית">HE</button>
-        <button type="button" data-action="lang" data-lang="ar" lang="ar" aria-label="العربية">AR</button>
+      <div class="lang-pick" id="lang-pick">
+        <button type="button" class="globe-btn" id="lang-btn" data-action="lang-menu" aria-haspopup="true" aria-expanded="false" aria-controls="lang-menu" aria-label="Language · Мова · Язык · שפה · اللغة"><svg class="globe" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2"/><ellipse cx="12" cy="12" rx="4.2" ry="9.2"/><path d="M3 12h18M4.6 7.2h14.8M4.6 16.8h14.8"/></svg><span id="lang-code">RU</span></button>
+        <div class="lang-menu" id="lang-menu" role="group" aria-label="Language · Мова · Язык · שפה · اللغة" hidden>
+          <button type="button" data-action="lang" data-lang="ru" lang="ru"><b>RU</b><span>Русский</span></button>
+          <button type="button" data-action="lang" data-lang="uk" lang="uk"><b>UK</b><span>Українська</span></button>
+          <button type="button" data-action="lang" data-lang="en" lang="en"><b>EN</b><span>English</span></button>
+          <button type="button" data-action="lang" data-lang="he" lang="he" dir="rtl"><b>HE</b><span>עברית</span></button>
+          <button type="button" data-action="lang" data-lang="ar" lang="ar" dir="rtl"><b>AR</b><span>العربية</span></button>
+        </div>
       </div></div>
     <h1 id="title">Неделя 1 из 12</h1>
     <div class="meter" id="meter" aria-hidden="true">
@@ -632,18 +647,19 @@
 <div class="sheet-wrap" id="flow" hidden><div class="sheet flow" role="dialog" aria-modal="true" aria-labelledby="flow-title" id="flow-body"></div></div>
 <div class="sheet-wrap" id="sheet" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" id="sheet-body"></div></div>
 
-<script src="i18n.js?v=10.4"></script>
+<script src="i18n.js?v=10.5"></script>
 <script>
 (() => {
   'use strict';
 
   /* =====================================================================
-     Языки (v8): русский — исходный текст и ключ перевода; en / he / ar — в i18n.js.
+     Языки (v8): русский — исходный текст и ключ перевода; uk / en / he / ar — в i18n.js.
      T('Текст {x}', { x }) → перевод (или русский, если перевода нет).
      ===================================================================== */
   const I18N = window.TRACKER_I18N || {};
   const LANGS = {
     ru: { name: 'Русский', loc: 'ru-RU', dir: 'ltr', dec: ',' },
+    uk: { name: 'Українська', loc: 'uk-UA', dir: 'ltr', dec: ',' },
     en: { name: 'English', loc: 'en-GB', dir: 'ltr', dec: '.' },
     he: { name: 'עברית', loc: 'he-IL', dir: 'rtl', dec: '.' },
     ar: { name: 'العربية', loc: 'ar-u-nu-latn', dir: 'rtl', dec: '.' },
@@ -680,7 +696,8 @@
     if (q && LANGS[q]) return q;
     const list = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || '']).map(x => String(x).toLowerCase());
     for (const x of list) {
-      if (x.startsWith('ru') || x.startsWith('uk')) return 'ru';
+      if (x.startsWith('uk')) return 'uk';
+      if (x.startsWith('ru')) return 'ru';
       if (x.startsWith('he') || x.startsWith('iw')) return 'he';
       if (x.startsWith('ar')) return 'ar';
       if (x.startsWith('en')) return 'en';
@@ -990,7 +1007,7 @@
     formUrl: '',
     fields: { rating: '', minus: '', add: '', remove: '', meta: '' },
   };
-  const APP_VERSION = '10.4';
+  const APP_VERSION = '10.5';
 
   // Справочники → живые переводы
   loc(EX, ['name']); loc(DAYS, ['title', 'place', 'sub', 'short']); locMap(LEVELS); locMap(SRC);
@@ -1610,7 +1627,7 @@
       const sLeft = stretchList(state.stretchLevel);
       body.innerHTML = `<div class="row between"><span class="kicker">${T('Тренировка {0} завершена · {1} мин', [x.workout, x.minutes])}</span><button class="btn icon" data-action="flow-close" aria-label="${T('Закрыть')}">✕</button></div>
         <div class="wf-cheer"><div id="wf-anim" class="wf-box"></div><h2 id="flow-title">${nm ? esc(T('Отличная работа, {0}!', [nm])) : T('Отличная работа!')}</h2><p class="small muted">${esc(msg)}</p></div>
-        <div class="wf-stats"><div><b>${x.kg.toLocaleString(LANG === 'ru' ? 'ru-RU' : 'en-US')}</b><span>${T('кг поднято')}</span></div><div><b>${x.sets}</b><span>${T('подходов')}</span></div><div><b>${x.minutes}</b><span>${T('минут')}</span></div></div>
+        <div class="wf-stats"><div><b>${x.kg.toLocaleString(locale())}</b><span>${T('кг поднято')}</span></div><div><b>${x.sets}</b><span>${T('подходов')}</span></div><div><b>${x.minutes}</b><span>${T('минут')}</span></div></div>
         ${x.prs.map(r => `<div class="wf-pr">★ ${esc(T('{0} {1} × {2} — рекорд повторов на этом весе', [EX[r.id].name, kg(r.load), r.reps]))}</div>`).join('')}
         <div class="wf-block"><div class="row between small"><b>${T('Блок {0}', [Math.ceil(x.week / 4)])}</b><span class="muted">${T('неделя {0} из 4', [wave])}</span></div><div class="wf-streak">${[1, 2, 3, 4].map(i => `<i class="${i <= wave ? 'on' : ''}"></i>`).join('')}</div></div>
         <h3>${T('Растяжка после тренировки')}</h3>
@@ -2532,7 +2549,7 @@
           <p class="small"><b>${T('Кнопка i.')}</b> ${T('Рядом с упражнением: анимация движения, главные подсказки по технике и частые ошибки.')} ${T('Есть и у вспомогательных упражнений.')}</p>
           <p class="small"><b>${T('Гири и смешанная неделя.')}</b> ${T('В программах «Сила» можно указать свои гири — вес округлится до того, что можно повесить на пояс. Смешанная неделя добавляет лёгкий день без веса на объём.')}</p>
           <p class="small"><b>${T('Графики и напоминания.')}</b> ${T('«Прогресс» показывает график максимума и 1ПМ с весом. Приложение напоминает о тесте и о резервной копии баннером на экране (это не push-уведомления телефона).')}</p>
-          <p class="small"><b>${T('Язык.')}</b> ${T('Кнопки RU · EN · HE · AR вверху экрана. Иврит и арабский — справа налево.')}</p>
+          <p class="small"><b>${T('Язык.')}</b> ${T('Кнопка с глобусом вверху экрана открывает список языков: русский, украинский, английский, иврит и арабский. Иврит и арабский — справа налево.')}</p>
         </details>
         <details class="info"><summary>${T('Программы турника: что выбрать')}</summary>
           <p class="small"><b>${T('Лесенка')}</b> ${T('— универсальна, подходит при любом максимуме, 3 дня в неделю. Хорошо сочетается с 5/3/1.')}</p>
@@ -2872,6 +2889,7 @@
     document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = T(el.dataset.i18n); });
     document.querySelectorAll('[data-i18n-aria]').forEach(el => el.setAttribute('aria-label', T(el.dataset.i18nAria)));
     document.querySelectorAll('[data-action="lang"]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === LANG)));
+    const lc = $('lang-code'); if (lc) lc.textContent = LANG.toUpperCase();
   }
   function render() {
     applyLang();
@@ -2896,6 +2914,18 @@
     return s[part][key];
   }
 
+  function langMenu(open, focusBtn) {
+    const m = $('lang-menu'), b = $('lang-btn'); if (!m || !b) return;
+    m.hidden = !open; b.setAttribute('aria-expanded', String(open));
+    if (open) { const cur = m.querySelector('[aria-pressed="true"]') || m.querySelector('button'); if (cur) cur.focus(); }
+    else if (focusBtn) b.focus();
+  }
+  document.addEventListener('click', e => { const m = $('lang-menu'); if (m && !m.hidden && !e.target.closest('#lang-pick')) langMenu(false); }, true);
+  document.addEventListener('keydown', e => {
+    const m = $('lang-menu'); if (!m || m.hidden) return;
+    if (e.key === 'Escape') { e.stopPropagation(); langMenu(false, true); return; }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const l = [...m.querySelectorAll('button')], i = l.indexOf(document.activeElement); l[(i + (e.key === 'ArrowDown' ? 1 : l.length - 1)) % l.length].focus(); }
+  }, true);
   document.addEventListener('click', e => {
     unlockAudio();
     const tab = e.target.closest('[data-tab]');
@@ -3020,7 +3050,8 @@
       // --- Турник ---
       case 'bw-ex': state.bw.active = id; state.ui.bwTest = false; break;
       case 'lift-tab': state.ui.liftTab = id; break;
-      case 'lang': if (!LANGS[el.dataset.lang]) return; state.lang = el.dataset.lang; save(); render(); if (techOpen) openTech(techOpen); return;
+      case 'lang-menu': langMenu(!!$('lang-menu').hidden); return;
+      case 'lang': if (!LANGS[el.dataset.lang]) return; state.lang = el.dataset.lang; langMenu(false, true); save(); render(); if (techOpen) openTech(techOpen); if (flow) renderFlow(); return;
       case 'tech': return openTech(id);
       case 'tech-close': return closeTech();
       case 'bw-set-max': case 'bw-test-save': {

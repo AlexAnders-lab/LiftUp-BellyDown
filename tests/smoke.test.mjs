@@ -470,5 +470,79 @@ if (Number(ver) >= 10.3) {
   b.w.close();
 }
 
+// ---------- 12. v10.5: украинский язык и кнопка-глобус ----------
+console.log('12. v10.5: украинский и глобус');
+{
+  const RU_ONLY = /[ыЫэЭъЪёЁ]/; // этих букв нет в украинском
+  const { w, d, errors } = boot();
+  const tr = w.__tracker, c = s => click(w, d.querySelector(s));
+  const btn = d.getElementById('lang-btn'), menu = d.getElementById('lang-menu');
+  ok(btn && menu && menu.hidden && btn.getAttribute('aria-expanded') === 'false', 'глобус есть, список языков закрыт');
+  ok($$(d, '#lang-menu [data-action="lang"]').map(b => b.dataset.lang).join(',') === 'ru,uk,en,he,ar', 'в списке 5 языков: ru, uk, en, he, ar');
+  ok(!d.querySelector('.lang-bar'), 'старого ряда кнопок RU · EN · HE · AR нет');
+  click(w, btn);
+  ok(!menu.hidden && btn.getAttribute('aria-expanded') === 'true', 'нажатие на глобус открывает список');
+  click(w, d.querySelector('main') || d.body);
+  ok(menu.hidden, 'нажатие мимо списка закрывает его');
+  click(w, btn); d.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  ok(menu.hidden, 'Escape закрывает список');
+  click(w, btn); c('[data-action="lang"][data-lang="uk"]');
+  ok(tr.state.lang === 'uk' && d.documentElement.lang === 'uk' && d.documentElement.dir === 'ltr' && menu.hidden, 'выбор украинского: язык uk, слева направо, список закрылся');
+  ok(d.getElementById('lang-code').textContent === 'UK', 'на глобусе код текущего языка');
+  ok(d.querySelector('#lang-menu [data-lang="uk"]').getAttribute('aria-pressed') === 'true', 'украинский отмечен в списке');
+  for (const tab of $$(d, '.tabbar [data-tab]')) {
+    click(w, tab);
+    const txt = visiblePanel(d).textContent;
+    ok(!RU_ONLY.test(txt), `uk: вкладка ${tab.dataset.tab} без русских букв: ${(txt.match(/\S*[ыЫэЭъЪёЁ]\S*/g) || []).slice(0, 5).join(' ')}`);
+  }
+  ok(d.querySelector('.tabbar [data-tab="today"] span').textContent === 'Сьогодні', 'uk: вкладка «Сьогодні»');
+  // все справочники и сценарии на украинском
+  tr.MISS.length = 0;
+  tr.state.disclaimerAt = 0; tr.state.nameAsked = false;
+  for (const k of ['shoulder', 'back', 'knee', 'elbow', 'wrist']) { c('[data-tab="today"]'); c('[data-action="r-open"]'); c(`[data-action="r-pain-area"][data-id="${k}"]`); }
+  for (const sch of ['5x5', '3x3', '531']) { c('[data-tab="plan"]'); c(`[data-action="scheme"][data-id="${sch}"]`); }
+  c('[data-tab="more"]'); tr.blockProgression(4);
+  tr.state.readiness.pain = { shoulder: 0, back: 0, knee: 0, elbow: 0, wrist: 0 };
+  for (const k of tr.I18N_KEYS) tr.T(k);
+  for (const id of Object.keys(tr.TECH || {})) { tr.openTech(id); tr.closeTech(); }
+  tr.openFlow({ kind: 'warm', list: Object.keys(tr.WARM_MOVES), i: 0, left: 0, run: false, round: 1, skipped: ['knee'] });
+  for (let i = 0; i < 7; i++) c('[data-action="wf-next"]');
+  for (const lv of ['light', 'mid', 'deep']) { tr.openFlow({ kind: 'summary', sum: { kg: 1200, sets: 3, minutes: 4, week: 2, workout: 'B', done: 1, total: 3, prs: [{ id: 'squat', load: 100, reps: 6 }], weekClosed: 0 } }); c(`[data-action="wf-level"][data-id="${lv}"]`); c('[data-action="wf-stretch"]'); for (let i = 0; i < 13; i++) c('[data-action="wf-next"]'); }
+  doWorkout(w, d);
+  const fb = d.getElementById('flow-body');
+  ok(fb && /Чудова робота/.test(fb.textContent) && !RU_ONLY.test(fb.textContent), 'uk: итог тренировки по-украински');
+  tr.closeFlow();
+  const miss = [...new Set(tr.MISS)];
+  ok(miss.length === 0, `uk: всё переведено: ${miss.slice(0, 10).join(' | ')}`);
+  ok(!d.body.innerHTML.includes('Кнопки RU · EN · HE · AR'), 'подсказка о языке говорит о глобусе');
+  // переключение обратно и RTL
+  click(w, btn); c('[data-action="lang"][data-lang="ar"]');
+  ok(d.documentElement.dir === 'rtl' && d.getElementById('lang-code').textContent === 'AR', 'арабский: справа налево, на глобусе AR');
+  ok(errors.length === 0, 'v10.5: нет ошибок JS: ' + errors.join(' | '));
+  w.close();
+  // ссылка ?lang=uk для нового пользователя
+  const u = boot('?lang=uk');
+  ok(u.w.__tracker.state.lang === 'uk' && u.d.documentElement.lang === 'uk', 'ссылка ?lang=uk открывает украинский');
+  u.w.close();
+  // «Турник» на украинском
+  const b = boot('?app=bar&lang=uk');
+  for (const tab of $$(b.d, '.tabbar [data-tab]')) { click(b.w, tab); ok(!RU_ONLY.test(visiblePanel(b.d).textContent), `«Турнік» uk: вкладка ${tab.dataset.tab} без русских букв`); }
+  ok(b.errors.length === 0, '«Турник» uk: нет ошибок JS: ' + b.errors.join(' | '));
+  b.w.close();
+  // страница установки
+  const ih = readFileSync(join(root, 'install.html'), 'utf8');
+  const vc = new VirtualConsole(); const ierr = []; vc.on('jsdomError', e => ierr.push(String(e)));
+  const idom = new JSDOM(ih, { url: 'https://example.test/training-tracker/install.html', runScripts: 'dangerously', virtualConsole: vc, beforeParse(w) { w.history.replaceState = () => {}; } });
+  const iw = idom.window, idoc = iw.document;
+  ok(idoc.getElementById('lang-menu').hidden, 'установка: список языков закрыт');
+  click(iw, idoc.getElementById('lang-btn'));
+  ok(!idoc.getElementById('lang-menu').hidden, 'установка: глобус открывает список');
+  click(iw, idoc.querySelector('[data-lang="uk"]'));
+  ok(idoc.documentElement.lang === 'uk' && /Трекер силових тренувань/.test(idoc.querySelector('h1').textContent) && idoc.getElementById('lang-menu').hidden, 'установка: украинский текст, список закрылся');
+  ok(!RU_ONLY.test(idoc.getElementById('content').textContent), 'установка uk: без русских букв');
+  ok(ierr.length === 0, 'установка: нет ошибок JS: ' + ierr.join(' | '));
+  iw.close();
+}
+
 console.log(`\n${passes} проверок прошло, ${failures} не прошло`);
 process.exit(failures ? 1 : 0);
