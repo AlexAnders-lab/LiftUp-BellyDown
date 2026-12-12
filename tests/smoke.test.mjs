@@ -268,7 +268,7 @@ if (Number(ver) >= 10.3) {
   const s3 = tr.plannedSets('squat', 3).map(x => x.reps).join('/');
   ok(s3 === '5/3/1', '3-я неделя 5/3/1: 5/3/1+, а не 5/5/5+: ' + s3);
   ok(tr.plannedSets('squat', 3)[2].amrap, '3-я неделя: последний подход «+»');
-  ok(d.getElementById('kicker').textContent === 'TrainingTracker · 5/3/1' && d.title === 'TrainingTracker · 5/3/1', 'шапка: TrainingTracker · 5/3/1');
+  ok(d.getElementById('kicker').textContent === 'LiftUp BellyDown · 5/3/1' && d.title === 'LiftUp BellyDown · 5/3/1', 'шапка: LiftUp BellyDown · 5/3/1');
   // оговорка перед первой тренировкой
   ok(!!d.querySelector('.disclaimer-card'), 'на «Сегодня» есть оговорка перед первой тренировкой');
   click(w, d.querySelector('[data-action="disc-ok"]'));
@@ -303,7 +303,7 @@ if (Number(ver) >= 10.3) {
   ok(tr.state.scheme === '5x5' && p.length === 5 && p.every(x => x.reps === 5 && !x.amrap), '5×5: пять подходов по 5');
   ok(Math.abs(p[0].load - tm * 0.8) <= 2.5, `5×5, неделя 1: ≈80% TM (${p[0].load} от ${tm})`);
   ok($$(d, '[data-panel="plan"] thead th').length === 6, 'таблица плана: 5 колонок подходов');
-  ok(d.getElementById('kicker').textContent === 'TrainingTracker · 5×5', 'шапка: TrainingTracker · 5×5');
+  ok(d.getElementById('kicker').textContent === 'LiftUp BellyDown · 5×5', 'шапка: LiftUp BellyDown · 5×5');
   ok(!/Силовой контур|Strength Circuit|מעגל כוח|دائرة القوة/.test(html + i18n + readFileSync(join(root, 'install.html'), 'utf8') + readFileSync(join(root, 'manifest.webmanifest'), 'utf8')), 'старое название нигде не осталось');
   click(w, d.querySelector('[data-action="scheme"][data-id="3x3"]'));
   p = tr.plannedSets('squat', 3);
@@ -542,6 +542,46 @@ console.log('12. v10.5: украинский и глобус');
   ok(!RU_ONLY.test(idoc.getElementById('content').textContent), 'установка uk: без русских букв');
   ok(ierr.length === 0, 'установка: нет ошибок JS: ' + ierr.join(' | '));
   iw.close();
+}
+
+// 13. v10.6: новое имя LiftUp BellyDown и карта нагрузки на мышцы в листе техники
+{
+  console.log('13. v10.6: LiftUp BellyDown и карта мышц');
+  for (const f of ['index.html', 'install.html', 'manifest.webmanifest', 'sw.js', 'i18n.js']) ok(!readFileSync(join(root, f), 'utf8').includes('TrainingTracker'), `${f}: старого имени TrainingTracker нет`);
+  const man = JSON.parse(readFileSync(join(root, 'manifest.webmanifest'), 'utf8'));
+  ok(man.name === 'LiftUp BellyDown' && man.short_name === 'LiftUp', 'манифест: имя LiftUp BellyDown, короткое LiftUp');
+  const { w, d, errors } = boot();
+  const tr = w.__tracker;
+  click(w, d.getElementById('lang-btn')); click(w, d.querySelector('[data-action="lang"][data-lang="ru"]'));
+  ok(d.getElementById('kicker').textContent.startsWith('LiftUp BellyDown · ') && d.title.startsWith('LiftUp BellyDown · '), 'шапка и заголовок окна: LiftUp BellyDown');
+  const ids = [...Object.keys(tr.TECH), 'pause_squat', 'box_squat', 'pause_bench', 'pause_dl', 'deficit_dl', 'bbb_squat', 'fsl_bench', 'bbb_deadlift', 'fsl_press'];
+  const LV = { 4: '#ff453a', 3: '#ff9f0a', 2: '#32d74b', 1: '#0a84ff' };
+  for (const id of ids) {
+    tr.openTech(id);
+    const box = d.getElementById('mus-box'), svg = box && box.querySelector('svg');
+    const mid = tr.musFor(id), load = tr.MUS_LOAD[mid] || {};
+    ok(svg && svg.getAttribute('role') === 'img' && /Карта нагрузки на мышцы/.test(svg.getAttribute('aria-label')), `${id}: карта мышц в листе техники`);
+    const paths = svg ? [...svg.querySelectorAll('path[data-m]')] : [];
+    ok(paths.length > 40 && paths.every(p => +p.dataset.l === (load[p.dataset.m] || 0) && (load[p.dataset.m] ? p.getAttribute('fill') === LV[load[p.dataset.m]] : true)), `${id}: цвет каждой мышцы совпадает с её нагрузкой`);
+    const rows = [...d.querySelectorAll('.mus-legend li')];
+    ok(rows.length >= 2 && rows[0].dataset.level === '4', `${id}: список мышц начинается с главной нагрузки`);
+    ok(Object.keys(load).every(m => d.querySelector('.mus-legend').textContent.includes(tr.MUS_NAMES[m])), `${id}: все нагруженные мышцы названы текстом`);
+    tr.closeTech();
+  }
+  ok(tr.musFor('pause_squat') === 'squat' && tr.musFor('fsl_press') === 'press', 'паузный присед и FSL: карта как у основного движения');
+  for (const lang of ['uk', 'en', 'he', 'ar']) {
+    click(w, d.getElementById('lang-btn')); click(w, d.querySelector(`[data-action="lang"][data-lang="${lang}"]`));
+    tr.MISS.length = 0;
+    for (const id of ids) { tr.openTech(id); tr.closeTech(); }
+    const miss = [...new Set(tr.MISS)];
+    ok(miss.length === 0, `${lang}: карта мышц переведена полностью: ` + miss.join(' | '));
+    tr.openTech('deadlift');
+    ok(!/[а-яА-ЯёЁ]/.test(d.querySelector('.mus-legend').textContent) || lang === 'uk', `${lang}: подписи мышц без русского текста`);
+    if (lang === 'uk') ok(!/[ыЫэЭъЪёЁ]/.test(d.getElementById('sheet-body').textContent), 'uk: лист техники без русских букв');
+    tr.closeTech();
+  }
+  ok(errors.length === 0, 'v10.6: нет ошибок JS: ' + errors.join(' | '));
+  w.close();
 }
 
 console.log(`\n${passes} проверок прошло, ${failures} не прошло`);

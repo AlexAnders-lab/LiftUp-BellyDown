@@ -1,7 +1,7 @@
-// TrainingTracker · service worker v10.5
+// LiftUp BellyDown · service worker v10.6
 // Новое имя кэша → телефон получит обновлённую версию и удалит старый кэш.
-const CACHE_NAME = 'training-tracker-v10.5';
-const APP_SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.svg', './icon-512.svg', './bar.webmanifest', './icon-bar.svg', './i18n.js?v=10.5', './install.html',
+const CACHE_NAME = 'training-tracker-v10.6';
+const APP_SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.svg', './icon-512.svg', './bar.webmanifest', './icon-bar.svg', './i18n.js?v=10.6', './install.html',
   './fonts/rubik-cyrillic.woff2', './fonts/rubik-hebrew.woff2', './fonts/rubik-latin.woff2', './fonts/rubik-latin-ext.woff2'];
 
 self.addEventListener('install', event => {
