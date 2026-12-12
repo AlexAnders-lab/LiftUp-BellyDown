@@ -550,7 +550,7 @@ console.log('12. v10.5: украинский и глобус');
   console.log('13. v10.6: LiftUp-BellyDown и карта мышц');
   for (const f of ['index.html', 'install.html', 'manifest.webmanifest', 'sw.js', 'i18n.js']) ok(!readFileSync(join(root, f), 'utf8').includes('TrainingTracker'), `${f}: старого имени TrainingTracker нет`);
   const man = JSON.parse(readFileSync(join(root, 'manifest.webmanifest'), 'utf8'));
-  ok(man.name === 'LiftUp-BellyDown' && man.short_name === 'LiftUp', 'манифест: имя LiftUp-BellyDown, короткое LiftUp');
+  ok(man.name === 'LiftUp-BellyDown' && /^LiftUp(-BellyDown)?$/.test(man.short_name), 'манифест: имя LiftUp-BellyDown');
   const { w, d, errors } = boot();
   const tr = w.__tracker;
   click(w, d.getElementById('lang-btn')); click(w, d.querySelector('[data-action="lang"][data-lang="ru"]'));
@@ -595,7 +595,7 @@ console.log('12. v10.5: украинский и глобус');
     ok(svg.includes('scale(.86)'), `${f}: рисунок внутри безопасной зоны maskable`);
   }
   const man = JSON.parse(readFileSync(join(root, 'manifest.webmanifest'), 'utf8'));
-  ok(man.name === 'LiftUp-BellyDown' && man.short_name === 'LiftUp', 'манифест: имя LiftUp-BellyDown, короткое LiftUp');
+  ok(man.name === 'LiftUp-BellyDown' && /^LiftUp(-BellyDown)?$/.test(man.short_name), 'манифест: имя LiftUp-BellyDown');
 }
 
 // 15. v10.8: мини-плеер YouTube «Окошко» и «не гасить экран»
@@ -712,6 +712,18 @@ console.log('12. v10.5: украинский и глобус');
   bad.w.close();
   ok(errors.length === 0, 'v10.8: нет ошибок JS: ' + errors.join(' | '));
   w.close();
+}
+
+// 16. v10.9: имя под иконкой — LiftUp-BellyDown через дефис
+{
+  console.log('16. v10.9: имя под иконкой');
+  const man = JSON.parse(readFileSync(join(root, 'manifest.webmanifest'), 'utf8'));
+  ok(man.short_name === 'LiftUp-BellyDown', 'манифест: короткое имя LiftUp-BellyDown');
+  ok(/<meta name="apple-mobile-web-app-title" content="LiftUp-BellyDown"/.test(html), 'iPhone: имя под иконкой LiftUp-BellyDown');
+  const bar = boot('?app=bar');
+  ok(bar.d.getElementById('app-title').content === 'Турник', 'приложение «Турник»: своё имя под иконкой');
+  ok(bar.errors.length === 0, 'v10.9: нет ошибок JS: ' + bar.errors.join(' | '));
+  bar.w.close();
 }
 
 console.log(`\n${passes} проверок прошло, ${failures} не прошло`);
