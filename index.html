@@ -598,6 +598,36 @@
     .pain-row { margin-top: 8px; }
     .scheme-switch { grid-template-columns: repeat(3, 1fr); }
     .seg-switch button:disabled { opacity: .5; }
+    /* v10.8: мини-плеер YouTube «Окошко» */
+    .top-tools { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .music-btn { position: relative; width: 44px; height: 44px; padding: 0; border-radius: 50%; display: grid; place-items: center; cursor: pointer; color: var(--blue);
+      background: linear-gradient(var(--key-top), var(--key-bot)); border: 1px solid var(--key-line); box-shadow: 0 3px 0 var(--key-lip), 0 4px 8px rgba(0,0,0,.08); }
+    .music-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--key-lip); }
+    .music-btn svg, .mp-bub svg { width: 22px; height: 22px; fill: currentColor; }
+    .music-btn i { position: absolute; top: -2px; inset-inline-end: -2px; width: 12px; height: 12px; border-radius: 50%; background: var(--ok); border: 2px solid #fff; display: none; }
+    .music-btn.on i { display: block; }
+    .mp, .mp-bub { position: fixed; z-index: 45; --mp-t: calc(env(safe-area-inset-top, 0px) + 10px); --mp-b: calc(var(--tab-h) + var(--sess-h) + var(--safe-b) + 10px); --mp-r: 0px; }
+    body.no-session-bar .mp, body.no-session-bar .mp-bub { --mp-b: calc(var(--tab-h) + var(--safe-b) + 10px); }
+    body:has(#rest-bar:not([hidden])) .mp, body:has(#rest-bar:not([hidden])) .mp-bub { --mp-r: 76px; }
+    .mp[data-c^="t"], .mp-bub[data-c^="t"] { top: var(--mp-t); }
+    .mp[data-c^="b"], .mp-bub[data-c^="b"] { bottom: calc(var(--mp-b) + var(--mp-r)); }
+    .mp[data-c$="l"], .mp-bub[data-c$="l"] { left: 10px; }
+    .mp[data-c$="r"], .mp-bub[data-c$="r"] { right: 10px; }
+    .mp { width: 200px; border-radius: 16px; overflow: hidden; background: #1f2328; box-shadow: 0 10px 26px rgba(0,0,0,.35); }
+    .mp[hidden], .mp-bub[hidden] { display: none; }
+    .mp-hd { display: flex; align-items: center; gap: 4px; padding: 4px; color: #fff; touch-action: none; cursor: grab; -webkit-user-select: none; user-select: none; }
+    .mp-grip { color: #9aa0a6; font-size: .75rem; padding-inline-start: 4px; }
+    .mp-ti { flex: 1; min-width: 0; font-size: .75rem; font-weight: 600; color: #c9ccd0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .mp-hd button { width: 36px; height: 32px; border: 0; border-radius: 8px; background: #ffffff1f; color: #fff; font: inherit; font-size: 1rem; font-weight: 700; cursor: pointer; }
+    .mp-frame { width: 200px; height: 200px; background: #000; }
+    .mp-frame iframe, .mp-frame > div { display: block; width: 200px; height: 200px; border: 0; }
+    .mp-bub { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; padding: 0; cursor: pointer; color: var(--blue);
+      background: linear-gradient(var(--key-top), var(--key-bot)); border: 1px solid var(--key-line); box-shadow: 0 3px 0 var(--key-lip), 0 6px 14px rgba(0,0,0,.18); }
+    .mp-bub small { position: absolute; bottom: -6px; font-size: .625rem; font-weight: 700; background: var(--text); color: #fff; border-radius: 6px; padding: 0 5px; white-space: nowrap; }
+    .mp-form input[type=url] { width: 100%; min-height: 48px; border: 1px solid var(--line); border-radius: 12px; padding: 0 12px; font: inherit; font-size: 1rem; background: var(--surface2); color: var(--text); margin-top: 10px; }
+    .mp-form .row { gap: 8px; margin-top: 12px; }
+    .mp-msg { min-height: 1.3em; margin: 6px 0 0; font-weight: 600; }
+    .mp-msg.bad { color: var(--danger); } .mp-msg.good { color: var(--ok); }
     .sources { padding-inline-start: 18px; display: grid; gap: 6px; text-align: start; }
     .disclaimer-card { border-inline-start: 4px solid var(--warn); }
     @media (prefers-reduced-motion: reduce) {
@@ -610,6 +640,7 @@
 <div class="app">
   <header class="top">
     <div class="top-row"><div class="kicker" id="kicker">LiftUp-BellyDown · 5/3/1</div>
+      <div class="top-tools"><button type="button" class="music-btn" id="music-btn" data-action="music" aria-label="Музыка" data-i18n-aria="Музыка"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18.5a3 3 0 1 1-2-2.83V5.5l12-2.5v12a3 3 0 1 1-2-2.83V7.4l-8 1.67z"/></svg><i></i></button>
       <div class="lang-pick" id="lang-pick">
         <button type="button" class="globe-btn" id="lang-btn" data-action="lang-menu" aria-haspopup="true" aria-expanded="false" aria-controls="lang-menu" aria-label="Language · Мова · Язык · שפה · اللغة"><svg class="globe" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2"/><ellipse cx="12" cy="12" rx="4.2" ry="9.2"/><path d="M3 12h18M4.6 7.2h14.8M4.6 16.8h14.8"/></svg><span id="lang-code">RU</span></button>
         <div class="lang-menu" id="lang-menu" role="group" aria-label="Language · Мова · Язык · שפה · اللغة" hidden>
@@ -619,7 +650,7 @@
           <button type="button" data-action="lang" data-lang="he" lang="he" dir="rtl"><b>HE</b><span>עברית</span></button>
           <button type="button" data-action="lang" data-lang="ar" lang="ar" dir="rtl"><b>AR</b><span>العربية</span></button>
         </div>
-      </div></div>
+      </div></div></div>
     <h1 id="title">Неделя 1 из 12</h1>
     <div class="meter" id="meter" aria-hidden="true">
       <div class="meter-bar"><span id="meter-fill" style="width:0%"></span></div>
@@ -640,6 +671,19 @@
 </div>
 
 <div class="rest-bar" id="rest-bar" role="timer" aria-live="off" hidden></div>
+<div class="mp" id="mp" data-c="br" role="region" aria-label="Музыка" data-i18n-aria="Музыка" hidden>
+  <div class="mp-hd" id="mp-hd"><span class="mp-grip" aria-hidden="true">⋮⋮</span><span class="mp-ti" id="mp-ti"></span><button type="button" data-action="mp-move" aria-label="Переместить" data-i18n-aria="Переместить">⇄</button><button type="button" data-action="mp-min" aria-label="Свернуть (пауза)" data-i18n-aria="Свернуть (пауза)">−</button><button type="button" data-action="mp-close" aria-label="Закрыть плеер" data-i18n-aria="Закрыть плеер">×</button></div>
+  <div class="mp-frame" id="mp-frame"><div id="mp-yt"></div></div>
+</div>
+<button type="button" class="mp-bub" id="mp-bub" data-c="br" data-action="mp-resume" aria-label="Музыка на паузе — продолжить" data-i18n-aria="Музыка на паузе — продолжить" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18.5a3 3 0 1 1-2-2.83V5.5l12-2.5v12a3 3 0 1 1-2-2.83V7.4l-8 1.67z"/></svg><small data-i18n="пауза">пауза</small></button>
+<div class="sheet-wrap" id="mp-sheet" hidden><form class="sheet mp-form" id="mp-form" role="dialog" aria-modal="true" aria-labelledby="mp-h" novalidate>
+  <h2 id="mp-h" data-i18n="Музыка на тренировку">Музыка на тренировку</h2>
+  <p class="small muted" data-i18n="Ссылка на трек или плейлист из YouTube Music или YouTube. Играет, пока трекер открыт и экран горит.">Ссылка на трек или плейлист из YouTube Music или YouTube. Играет, пока трекер открыт и экран горит.</p>
+  <input type="url" id="mp-url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="300" aria-labelledby="mp-h">
+  <p class="xs mp-msg" id="mp-msg" aria-live="polite"></p>
+  <label class="switch"><span data-i18n="Не гасить экран во время тренировки">Не гасить экран во время тренировки</span><input type="checkbox" id="mp-wake" data-action="mp-wake"></label>
+  <div class="row"><button type="button" class="btn" data-action="mp-cancel" data-i18n="Отмена">Отмена</button><button type="submit" class="btn primary grow" data-i18n="Играть">Играть</button></div>
+</form></div>
 <div class="session-bar" id="session-bar"><div class="inner" id="session-inner"></div></div>
 
 <nav class="tabbar" aria-label="Разделы" data-i18n-aria="Разделы"><div class="inner">
@@ -656,7 +700,7 @@
 <div class="sheet-wrap" id="flow" hidden><div class="sheet flow" role="dialog" aria-modal="true" aria-labelledby="flow-title" id="flow-body"></div></div>
 <div class="sheet-wrap" id="sheet" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" id="sheet-body"></div></div>
 
-<script src="i18n.js?v=10.7"></script>
+<script src="i18n.js?v=10.8"></script>
 <script>
 (() => {
   'use strict';
@@ -1016,7 +1060,7 @@
     formUrl: '',
     fields: { rating: '', minus: '', add: '', remove: '', meta: '' },
   };
-  const APP_VERSION = '10.7';
+  const APP_VERSION = '10.8';
 
   // Справочники → живые переводы
   loc(EX, ['name']); loc(DAYS, ['title', 'place', 'sub', 'short']); locMap(LEVELS); locMap(SRC);
@@ -1062,6 +1106,11 @@
   loc(SCHEMES, ['sub']); locMap(SCHEMES['5x5'].names); locMap(SCHEMES['3x3'].names); loc(PAIN_AREAS, ['name', 'tip']);
   locMap(BW_SRC); loc(BW_PROGRAMS, ['name', 'sub']); loc(FIVE_DAYS, ['name']);
 
+  // v10.8 мини-плеер: углы окошка и разрешённые адреса YouTube (до DEFAULTS — нужны в migrate)
+  const MP_CORNERS = ['tl', 'tr', 'br', 'bl'];
+  const YT_HOST = /^(?:www\.|m\.)?(?:youtube\.com|music\.youtube\.com|youtu\.be|youtube-nocookie\.com)$/;
+  let wakeLock = null, wakeBusy = false;
+  const mp = { st: 'off', player: null, src: null };
   const DEFAULTS = {
     version: 9, lang: null,
     tab: 'today', workout: 'A', week: 1, cycle: 1,
@@ -1072,6 +1121,7 @@
     nameAsked: false,
     warm: { remind: true, on: '', status: '' }, // напоминание о разминке; on — дата выбора, status — done | skip
     stretchLevel: 'mid',
+    music: { url: '', corner: 'br', wake: true }, // мини-плеер: последняя ссылка, угол окошка, не гасить экран
     disclaimerAt: 0,    // когда пользователь прочитал оговорку об ответственности
     selected: { A: ['row'], B: ['pullup'], C: ['swing', 'farmer'] },
     session: null,
@@ -1167,6 +1217,7 @@
     s.nameAsked = !!raw.nameAsked || !!s.name;
     if (isObj(raw.warm)) s.warm = { remind: raw.warm.remind !== false, on: typeof raw.warm.on === 'string' ? raw.warm.on : '', status: ['done', 'skip'].includes(raw.warm.status) ? raw.warm.status : '' };
     if (STRETCH_LEVELS[raw.stretchLevel]) s.stretchLevel = raw.stretchLevel;
+    if (isObj(raw.music)) s.music = { url: typeof raw.music.url === 'string' && ytParse(raw.music.url) ? raw.music.url.trim().slice(0, 300) : '', corner: MP_CORNERS.includes(raw.music.corner) ? raw.music.corner : 'br', wake: raw.music.wake !== false };
     if (Number(raw.disclaimerAt) > 0) s.disclaimerAt = Number(raw.disclaimerAt);
     if (isObj(raw.selected)) Object.keys(s.selected).forEach(k => { if (Array.isArray(raw.selected[k])) s.selected[k] = [...new Set(raw.selected[k].map(id => ASSIST_ALIASES[id] || id))].filter(id => ASSISTS[id]); });
     if (isObj(raw.ui)) s.ui = merge(s.ui, raw.ui);
@@ -2560,6 +2611,15 @@
           <p class="small"><b>${T('Графики и напоминания.')}</b> ${T('«Прогресс» показывает график максимума и 1ПМ с весом. Приложение напоминает о тесте и о резервной копии баннером на экране (это не push-уведомления телефона).')}</p>
           <p class="small"><b>${T('Язык.')}</b> ${T('Кнопка с глобусом вверху экрана открывает список языков: русский, украинский, английский, иврит и арабский. Иврит и арабский — справа налево.')}</p>
         </details>
+        <details class="info"><summary>${T('Музыка на тренировке')}</summary>
+          <p class="small"><b>${T('YouTube Music или YouTube.')}</b> ${T('Нажми ♪ вверху, вставь ссылку на трек или плейлист (в YouTube Music: «Поделиться» → «Копировать ссылку») и нажми «Играть». Плеер появится окошком в углу: его можно перетащить за тёмную полоску или переставить кнопкой ⇄.')}</p>
+          <p class="small"><b>${T('Свернуть.')}</b> ${T('Кнопка «−» ставит музыку на паузу и оставляет круглую кнопку ♪. Нажми её, чтобы продолжить.')}</p>
+          <p class="small"><b>${T('Что не получится.')}</b> ${T('Музыка играет, только пока трекер открыт и экран горит: без Premium YouTube не играет в фоне, а правила YouTube запрещают это обходить. В плеере бывает реклама. Некоторые треки владельцы запретили встраивать, тогда трекер перейдёт к следующему.')}</p>
+          <p class="small"><b>${T('Spotify.')}</b> ${T('Встроить его в трекер не получится: во встроенном плеере Spotify часто даёт только 30-секундные отрывки. Включи музыку в самом Spotify и открой трекер: Spotify обычно продолжает играть в фоне и на бесплатном плане, с рекламой.')}</p>
+          <p class="small"><b>${T('Экран не гаснет.')}</b> ${T('Пока идёт тренировка или играет музыка, трекер не даёт экрану погаснуть (переключатель — в окне «Музыка»). На iPhone с экрана «Домой» это работает с iOS 18.4.')}</p>
+          <p class="small"><b>${T('Обновление iOS.')}</b> ${T('Версия: Настройки → Основные → Об этом устройстве. Обновить: Настройки → Основные → Обновление ПО.')}</p>
+          <p class="small"><b>${T('Интернет.')}</b> ${T('Тренировки работают без сети, плеер — нет. Ссылка хранится только на этом телефоне.')}</p>
+        </details>
         <details class="info"><summary>${T('Программы турника: что выбрать')}</summary>
           <p class="small"><b>${T('Лесенка')}</b> ${T('— универсальна, подходит при любом максимуме, 3 дня в неделю. Хорошо сочетается с 5/3/1.')}</p>
           <p class="small"><b>RFPP</b> ${T('— 30 дней почти ежедневно; для максимума до ~15–20. При большем максимуме объём становится чрезмерным.')}</p>
@@ -2595,6 +2655,7 @@
         <div class="row"><input id="name-edit" class="grow" type="text" maxlength="30" autocomplete="given-name" value="${esc(state.name)}" placeholder="${T('Имя')}"><button class="btn" data-action="name-edit">${T('Сохранить')}</button></div>
         <label class="switch"><span>${T('Напоминать о разминке перед тренировкой')}</span><input type="checkbox" data-action="warm-remind" ${state.warm.remind ? 'checked' : ''}></label>
         <p class="xs muted">${T('Разминка до тренировки — динамическая, около 5 минут. Растяжка — после, её предлагает итог тренировки.')}</p>
+        <label class="switch"><span>${T('Не гасить экран во время тренировки')}</span><input type="checkbox" data-action="mp-wake" ${state.music.wake ? 'checked' : ''}></label>
       </article>`}
       <article class="card disclaimer-full"><h3>${T('Ответственность и здоровье')}</h3>
         <p class="small">${T('Трекер — инструмент для планирования, а не медицинская или тренерская консультация. Ты тренируешься по своему решению и под свою ответственность.')}</p>
@@ -2983,6 +3044,7 @@
     if (state.tab === 'more') renderMore();
     renderSession();
     if (state.rest && !restTick) drawRest(); else if (!state.rest && $('rest-bar')) $('rest-bar').hidden = true;
+    mpLayout(); mpWake();
   }
 
   /* =====================================================================
@@ -3133,6 +3195,12 @@
       case 'bw-ex': state.bw.active = id; state.ui.bwTest = false; break;
       case 'lift-tab': state.ui.liftTab = id; break;
       case 'lang-menu': langMenu(!!$('lang-menu').hidden); return;
+      case 'music': if (mp.st === 'min') { mpResume(); return; } mpSheet(true); return;
+      case 'mp-cancel': mpSheet(false); return;
+      case 'mp-min': mpMin(); return;
+      case 'mp-resume': mpResume(); return;
+      case 'mp-close': mpClose(); return;
+      case 'mp-move': state.music.corner = MP_CORNERS[(MP_CORNERS.indexOf(state.music.corner) + 1) % 4]; save(); mpLayout(); return;
       case 'lang': if (!LANGS[el.dataset.lang]) return; state.lang = el.dataset.lang; langMenu(false, true); save(); render(); if (techOpen) openTech(techOpen); if (flow) renderFlow(); return;
       case 'tech': return openTech(id);
       case 'tech-close': return closeTech();
@@ -3246,6 +3314,7 @@
     }
     if (el.dataset.action === 'auto-assist') { state.autoAssist = el.checked; save(); render(); toast(el.checked ? T('Авто-перерасчёт включён') : T('Авто-перерасчёт выключен')); return; }
     if (el.dataset.action === 'warm-remind') { state.warm.remind = el.checked; save(); render(); return; }
+    if (el.dataset.action === 'mp-wake') { state.music.wake = el.checked; document.querySelectorAll('[data-action="mp-wake"]').forEach(b => { b.checked = el.checked; }); save(); mpWake(); return; }
     if (el.dataset.action === 'r-shift') { state.readiness.longShift = el.checked; state.readiness.setOn = today(); state.ui.readinessOpen = true; save(); render(); return; }
     if (el.id === 'import-file' && el.files && el.files[0]) {
       const reader = new FileReader();
@@ -3273,6 +3342,138 @@
   // Таймер продолжает считать после возврата в приложение
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { renderSession(); if (state.rest) drawRest(); } });
 
+  /* =====================================================================
+     v10.8: мини-плеер YouTube «Окошко» и «не гасить экран»
+     Правила YouTube: плеер не меньше 200×200 и на виду; в фоне не играет —
+     поэтому «свернуть» = пауза, при уходе из приложения тоже пауза.
+     ===================================================================== */
+  function ytParse(u) {
+    let x; try { x = new URL(String(u == null ? '' : u).trim()); } catch (e) { return null; }
+    if (!/^https?:$/.test(x.protocol) || !YT_HOST.test(x.hostname)) return null;
+    let v = x.searchParams.get('v');
+    if (/(^|\.)youtu\.be$/.test(x.hostname)) v = x.pathname.slice(1).split('/')[0];
+    const m = x.pathname.match(/^\/(?:embed|shorts|live)\/([\w-]{11})(?:[/?]|$)/); if (m) v = m[1];
+    const list = x.searchParams.get('list');
+    const okV = !!v && /^[\w-]{11}$/.test(v), okL = !!list && /^[\w-]{10,64}$/.test(list);
+    if (!okV && !okL) return null;
+    return { v: okV ? v : '', list: okL ? list : '' };
+  }
+  let ytApi = null;
+  function loadYtApi() {
+    if (window.YT && window.YT.Player) return Promise.resolve(window.YT);
+    if (ytApi) return ytApi;
+    ytApi = new Promise((res, rej) => {
+      const prev = window.onYouTubeIframeAPIReady;
+      window.onYouTubeIframeAPIReady = () => { if (typeof prev === 'function') { try { prev(); } catch (e) { /* чужой обработчик */ } } res(window.YT); };
+      const sc = document.createElement('script'); sc.src = 'https://www.youtube.com/iframe_api'; sc.async = true;
+      sc.onerror = () => { ytApi = null; rej(new Error('yt-api')); };
+      document.head.appendChild(sc);
+    });
+    return ytApi;
+  }
+  function mpLayout() {
+    const box = $('mp'), bub = $('mp-bub'); if (!box || !bub) return;
+    box.dataset.c = bub.dataset.c = state.music.corner;
+    box.hidden = mp.st !== 'open'; bub.hidden = mp.st !== 'min';
+    const mb = $('music-btn'); if (mb) mb.classList.toggle('on', mp.st !== 'off');
+  }
+  function mpSheet(open) {
+    const w = $('mp-sheet'); if (!w) return;
+    w.hidden = !open;
+    if (!open) { const mb = $('music-btn'); if (mb) mb.focus(); return; }
+    const inp = $('mp-url'); inp.value = state.music.url || ''; inp.placeholder = T('Ссылка YouTube или YouTube Music');
+    $('mp-msg').textContent = ''; $('mp-msg').className = 'xs mp-msg';
+    $('mp-wake').checked = state.music.wake;
+    try { inp.focus({ preventScroll: true }); } catch (e) { inp.focus(); }
+  }
+  function mpCheck() {
+    const inp = $('mp-url'), msg = $('mp-msg'), v = inp.value.trim();
+    const p = v ? ytParse(v) : null;
+    msg.className = 'xs mp-msg ' + (p ? 'good' : 'bad');
+    msg.textContent = !v ? T('Вставь ссылку на трек или плейлист') : p ? (p.list ? T('Плейлист') : T('Трек')) : T('Это не похоже на ссылку YouTube');
+    return p;
+  }
+  function mpDestroy() {
+    if (mp.player && mp.player.destroy) { try { mp.player.destroy(); } catch (e) { /* уже удалён */ } }
+    mp.player = null;
+    const fr = $('mp-frame'); if (fr) fr.innerHTML = '<div id="mp-yt"></div>';
+  }
+  function mpPlay(src) {
+    mpDestroy();
+    mp.src = src; mp.st = 'open';
+    $('mp-ti').textContent = src.list ? T('Плейлист') : T('Трек');
+    mpLayout(); mpWake();
+    loadYtApi().then(YT => {
+      if (mp.st === 'off' || mp.src !== src) return;
+      const vars = { playsinline: 1, rel: 0, origin: location.origin };
+      if (src.list) { vars.list = src.list; vars.listType = 'playlist'; }
+      const opts = { host: 'https://www.youtube-nocookie.com', width: 200, height: 200, playerVars: vars,
+        events: {
+          onReady: e => { if (mp.st === 'open') { try { e.target.playVideo(); } catch (er) { /* iOS ждёт касания */ } } },
+          onError: e => mpErr(e && e.data),
+        } };
+      if (src.v) opts.videoId = src.v;
+      mp.player = new YT.Player('mp-yt', opts);
+    }).catch(() => { toast(T('Плеер YouTube не загрузился. Нужен интернет.')); mpClose(); });
+  }
+  function mpErr(code) {
+    if ([100, 101, 150].includes(Number(code))) {
+      if (mp.src && mp.src.list && mp.player && mp.player.nextVideo) { toast(T('Этот трек нельзя играть вне YouTube — включаю следующий')); try { mp.player.nextVideo(); } catch (e) { /* */ } }
+      else toast(T('Этот трек нельзя встроить: владелец запретил. Попробуй другой.'));
+      return;
+    }
+    toast(T('Плеер YouTube не смог открыть ссылку. Попробуй другую.'));
+  }
+  function mpPause() { if (mp.player && mp.player.pauseVideo) { try { mp.player.pauseVideo(); } catch (e) { /* */ } } }
+  function mpMin() { if (mp.st !== 'open') return; mpPause(); mp.st = 'min'; mpLayout(); mpWake(); const b = $('mp-bub'); if (b) b.focus(); }
+  function mpResume() {
+    if (mp.st !== 'min') return;
+    mp.st = 'open'; mpLayout(); mpWake();
+    if (mp.player && mp.player.playVideo) { try { mp.player.playVideo(); } catch (e) { /* */ } }
+  }
+  function mpClose() { mpDestroy(); mp.st = 'off'; mp.src = null; mpLayout(); mpWake(); }
+
+  // Не гасить экран: пока идёт тренировка или открыт плеер (iOS 18.4+ на экране «Домой»)
+  async function mpWake() {
+    if (!navigator.wakeLock || wakeBusy) return;
+    const s = state.session, bs = state.bw && state.bw.session;
+    const want = !!state.music.wake && !document.hidden && ((!!s && s.status === 'running') || !!bs || mp.st === 'open');
+    if (want === !!wakeLock) return;
+    wakeBusy = true;
+    try {
+      if (want) { const l = await navigator.wakeLock.request('screen'); wakeLock = l; if (l && l.addEventListener) l.addEventListener('release', () => { if (wakeLock === l) wakeLock = null; }); }
+      else { const l = wakeLock; wakeLock = null; if (l && l.release) await l.release(); }
+    } catch (e) { wakeLock = null; }
+    wakeBusy = false;
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { if (mp.st === 'open') mpPause(); wakeLock = null; } // в фоне плеер не играет
+    else mpWake();
+  });
+  $('mp-form').addEventListener('submit', e => {
+    e.preventDefault();
+    const p = mpCheck(); if (!p) return;
+    state.music.url = $('mp-url').value.trim().slice(0, 300); save();
+    mpSheet(false); mpPlay(p);
+  });
+  $('mp-url').addEventListener('input', mpCheck);
+  document.addEventListener('click', e => { if (e.target && e.target.id === 'mp-sheet') mpSheet(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('mp-sheet').hidden) mpSheet(false); });
+  // Окошко перетаскивается за тёмную полоску и прилипает к ближайшему углу
+  {
+    const hd = $('mp-hd'), box = $('mp');
+    let on = false, sx = 0, sy = 0, r = null;
+    hd.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; on = true; sx = e.clientX; sy = e.clientY; r = box.getBoundingClientRect(); try { hd.setPointerCapture(e.pointerId); } catch (er) { /* */ } });
+    hd.addEventListener('pointermove', e => { if (on) box.style.transform = `translate(${e.clientX - sx}px, ${e.clientY - sy}px)`; });
+    const end = e => {
+      if (!on) return; on = false; box.style.transform = '';
+      const dx = e.clientX - sx, dy = e.clientY - sy; if (Math.abs(dx) + Math.abs(dy) < 8) return;
+      const cx = r.left + r.width / 2 + dx, cy = r.top + r.height / 2 + dy;
+      state.music.corner = (cy < window.innerHeight / 2 ? 't' : 'b') + (cx < window.innerWidth / 2 ? 'l' : 'r'); save(); mpLayout();
+    };
+    hd.addEventListener('pointerup', end); hd.addEventListener('pointercancel', end);
+  }
+
   /* Старт */
   if (BAR_ONLY && !['bar', 'progress', 'more'].includes(state.tab)) state.tab = 'bar';
   if (!state.session) state.workout = state.workout || nextWorkout(state);
@@ -3291,7 +3492,7 @@
   });
 
   // Для автотестов
-  window.__tracker = { MUS_LOAD, MUS_NAMES, MUS_LEVELS, musFor, musSvg, musBlock, get state() { return state; }, get flow() { return flow; }, workoutSummary, warmList, stretchList, WARM_MOVES, STRETCHES, STRETCH_LEVELS, openFlow, closeFlow, flowTick, plannedSets, SCHEMES, PAIN_AREAS, readinessFactor, blockProgression, T, MISS, I18N_KEYS, LANGS, wEvaluate, wPlan, wWarmup, epley, floorStep, eqLoads, fitDown, stepUp, stepDown, eqCombo, setMixed, bwTestDue, backupDue, renderReminders, techFor, figFor, renderBwProgress, BW_W, BW_PROGRAMS, TECH, FIG, figSvg, openTech, closeTech, wSwitchHint, wCurLoad, bwDays, bwFinish, bwStart, applyLang, weekComplete: (w) => weekComplete(state, state.cycle, w), cycleStats: () => cycleStats(state), bwPlan, ladderTop, ladderBase, armstrongT, evaluateAssist, assistPlan, assistTarget, ASSISTS, AUTO, fivePlan, FIVE_DAYS, startRest, stopRest, extendRest };
+  window.__tracker = { ytParse, get mp() { return mp; }, mpPlay, mpMin, mpResume, mpClose, mpWake, mpErr, get wakeLock() { return wakeLock; }, MUS_LOAD, MUS_NAMES, MUS_LEVELS, musFor, musSvg, musBlock, get state() { return state; }, get flow() { return flow; }, workoutSummary, warmList, stretchList, WARM_MOVES, STRETCHES, STRETCH_LEVELS, openFlow, closeFlow, flowTick, plannedSets, SCHEMES, PAIN_AREAS, readinessFactor, blockProgression, T, MISS, I18N_KEYS, LANGS, wEvaluate, wPlan, wWarmup, epley, floorStep, eqLoads, fitDown, stepUp, stepDown, eqCombo, setMixed, bwTestDue, backupDue, renderReminders, techFor, figFor, renderBwProgress, BW_W, BW_PROGRAMS, TECH, FIG, figSvg, openTech, closeTech, wSwitchHint, wCurLoad, bwDays, bwFinish, bwStart, applyLang, weekComplete: (w) => weekComplete(state, state.cycle, w), cycleStats: () => cycleStats(state), bwPlan, ladderTop, ladderBase, armstrongT, evaluateAssist, assistPlan, assistTarget, ASSISTS, AUTO, fivePlan, FIVE_DAYS, startRest, stopRest, extendRest };
 })();
 </script>
 </body>
