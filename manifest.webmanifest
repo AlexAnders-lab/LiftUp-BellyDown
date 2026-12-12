@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "LiftUp BellyDown",
-  "short_name": "LiftUp",
+  "name": "LiftUp-BellyDown",
+  "short_name": "LiftUp-BellyDown",
   "description": "Трекер силовой программы 5/3/1 + турник и брусья: лесенка, RFPP, Armstrong",
   "lang": "ru",
   "start_url": "./",

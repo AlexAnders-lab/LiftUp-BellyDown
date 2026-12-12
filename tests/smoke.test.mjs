@@ -21,7 +21,7 @@ function boot(query = '', storage = null) {
   vc.on('jsdomError', e => errors.push(String(e && (e.stack || e.message) || e)));
   vc.on('error', (...a) => errors.push(a.join(' ')));
   const dom = new JSDOM(page, {
-    url: 'https://example.test/training-tracker/' + query,
+    url: 'https://example.test/liftup-bellydown/' + query,
     runScripts: 'dangerously', pretendToBeVisual: true, virtualConsole: vc,
     beforeParse(w) {
       w.matchMedia = q => ({ matches: false, media: q, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {} });
@@ -178,7 +178,8 @@ console.log('7. версия ' + ver);
 const sw = readFileSync(join(root, 'sw.js'), 'utf8');
 const major = String(ver).split('.')[0];
 const vTag = Number(ver) >= 10.1 ? ver : major;
-ok((sw.includes(`silovoy-kontur-v${vTag}'`) || sw.includes(`training-tracker-v${vTag}'`)), 'sw.js: CACHE_NAME совпадает с версией ' + vTag);
+ok(sw.includes(`liftup-bellydown-v${vTag}'`), 'sw.js: CACHE_NAME совпадает с версией ' + vTag);
+for (const f of ['index.html', 'install.html', 'sw.js', 'manifest.webmanifest', 'bar.webmanifest']) ok(!readFileSync(join(root, f), 'utf8').includes('training-tracker'), `${f}: старого имени репозитория training-tracker нет`);
 ok(sw.includes(`i18n.js?v=${vTag}'`) && html.includes(`i18n.js?v=${vTag}"`), 'i18n.js?v= совпадает в index.html и sw.js');
 if (Number(major) >= 10) {
   const { w, d, errors } = boot();
@@ -268,7 +269,7 @@ if (Number(ver) >= 10.3) {
   const s3 = tr.plannedSets('squat', 3).map(x => x.reps).join('/');
   ok(s3 === '5/3/1', '3-я неделя 5/3/1: 5/3/1+, а не 5/5/5+: ' + s3);
   ok(tr.plannedSets('squat', 3)[2].amrap, '3-я неделя: последний подход «+»');
-  ok(d.getElementById('kicker').textContent === 'LiftUp BellyDown · 5/3/1' && d.title === 'LiftUp BellyDown · 5/3/1', 'шапка: LiftUp BellyDown · 5/3/1');
+  ok(d.getElementById('kicker').textContent === 'LiftUp-BellyDown · 5/3/1' && d.title === 'LiftUp-BellyDown · 5/3/1', 'шапка: LiftUp-BellyDown · 5/3/1');
   // оговорка перед первой тренировкой
   ok(!!d.querySelector('.disclaimer-card'), 'на «Сегодня» есть оговорка перед первой тренировкой');
   click(w, d.querySelector('[data-action="disc-ok"]'));
@@ -303,7 +304,7 @@ if (Number(ver) >= 10.3) {
   ok(tr.state.scheme === '5x5' && p.length === 5 && p.every(x => x.reps === 5 && !x.amrap), '5×5: пять подходов по 5');
   ok(Math.abs(p[0].load - tm * 0.8) <= 2.5, `5×5, неделя 1: ≈80% TM (${p[0].load} от ${tm})`);
   ok($$(d, '[data-panel="plan"] thead th').length === 6, 'таблица плана: 5 колонок подходов');
-  ok(d.getElementById('kicker').textContent === 'LiftUp BellyDown · 5×5', 'шапка: LiftUp BellyDown · 5×5');
+  ok(d.getElementById('kicker').textContent === 'LiftUp-BellyDown · 5×5', 'шапка: LiftUp-BellyDown · 5×5');
   ok(!/Силовой контур|Strength Circuit|מעגל כוח|دائرة القوة/.test(html + i18n + readFileSync(join(root, 'install.html'), 'utf8') + readFileSync(join(root, 'manifest.webmanifest'), 'utf8')), 'старое название нигде не осталось');
   click(w, d.querySelector('[data-action="scheme"][data-id="3x3"]'));
   p = tr.plannedSets('squat', 3);
@@ -532,7 +533,7 @@ console.log('12. v10.5: украинский и глобус');
   // страница установки
   const ih = readFileSync(join(root, 'install.html'), 'utf8');
   const vc = new VirtualConsole(); const ierr = []; vc.on('jsdomError', e => ierr.push(String(e)));
-  const idom = new JSDOM(ih, { url: 'https://example.test/training-tracker/install.html', runScripts: 'dangerously', virtualConsole: vc, beforeParse(w) { w.history.replaceState = () => {}; } });
+  const idom = new JSDOM(ih, { url: 'https://example.test/liftup-bellydown/install.html', runScripts: 'dangerously', virtualConsole: vc, beforeParse(w) { w.history.replaceState = () => {}; } });
   const iw = idom.window, idoc = iw.document;
   ok(idoc.getElementById('lang-menu').hidden, 'установка: список языков закрыт');
   click(iw, idoc.getElementById('lang-btn'));
@@ -544,16 +545,16 @@ console.log('12. v10.5: украинский и глобус');
   iw.close();
 }
 
-// 13. v10.6: новое имя LiftUp BellyDown и карта нагрузки на мышцы в листе техники
+// 13. v10.6: новое имя LiftUp-BellyDown и карта нагрузки на мышцы в листе техники
 {
-  console.log('13. v10.6: LiftUp BellyDown и карта мышц');
+  console.log('13. v10.6: LiftUp-BellyDown и карта мышц');
   for (const f of ['index.html', 'install.html', 'manifest.webmanifest', 'sw.js', 'i18n.js']) ok(!readFileSync(join(root, f), 'utf8').includes('TrainingTracker'), `${f}: старого имени TrainingTracker нет`);
   const man = JSON.parse(readFileSync(join(root, 'manifest.webmanifest'), 'utf8'));
-  ok(man.name === 'LiftUp BellyDown' && man.short_name === 'LiftUp', 'манифест: имя LiftUp BellyDown, короткое LiftUp');
+  ok(man.name === 'LiftUp-BellyDown' && /^LiftUp(-BellyDown)?$/.test(man.short_name), 'манифест: имя LiftUp-BellyDown');
   const { w, d, errors } = boot();
   const tr = w.__tracker;
   click(w, d.getElementById('lang-btn')); click(w, d.querySelector('[data-action="lang"][data-lang="ru"]'));
-  ok(d.getElementById('kicker').textContent.startsWith('LiftUp BellyDown · ') && d.title.startsWith('LiftUp BellyDown · '), 'шапка и заголовок окна: LiftUp BellyDown');
+  ok(d.getElementById('kicker').textContent.startsWith('LiftUp-BellyDown · ') && d.title.startsWith('LiftUp-BellyDown · '), 'шапка и заголовок окна: LiftUp-BellyDown');
   const ids = [...Object.keys(tr.TECH), 'pause_squat', 'box_squat', 'pause_bench', 'pause_dl', 'deficit_dl', 'bbb_squat', 'fsl_bench', 'bbb_deadlift', 'fsl_press'];
   const LV = { 4: '#ff453a', 3: '#ff9f0a', 2: '#32d74b', 1: '#0a84ff' };
   for (const id of ids) {
@@ -582,6 +583,147 @@ console.log('12. v10.5: украинский и глобус');
   }
   ok(errors.length === 0, 'v10.6: нет ошибок JS: ' + errors.join(' | '));
   w.close();
+}
+
+// 14. v10.7: имя через дефис и иконка «Гриф вверх»
+{
+  console.log('14. v10.7: LiftUp-BellyDown и иконка «Гриф вверх»');
+  for (const f of ['index.html', 'install.html', 'manifest.webmanifest', 'sw.js', 'i18n.js']) ok(!readFileSync(join(root, f), 'utf8').includes('LiftUp BellyDown'), `${f}: имя без пробела, только LiftUp-BellyDown`);
+  for (const f of ['icon-192.svg', 'icon-512.svg']) {
+    const svg = readFileSync(join(root, f), 'utf8');
+    ok(svg.includes('#d62a2a') && svg.includes('#3b6fe0') && svg.includes('M96 158V98'), `${f}: иконка «Гриф вверх» (блины и стрелка вверх)`);
+    ok(svg.includes('scale(.86)'), `${f}: рисунок внутри безопасной зоны maskable`);
+  }
+  const man = JSON.parse(readFileSync(join(root, 'manifest.webmanifest'), 'utf8'));
+  ok(man.name === 'LiftUp-BellyDown' && /^LiftUp(-BellyDown)?$/.test(man.short_name), 'манифест: имя LiftUp-BellyDown');
+}
+
+// 15. v10.8: мини-плеер YouTube «Окошко» и «не гасить экран»
+{
+  console.log('15. v10.8: мини-плеер «Окошко»');
+  const { w, d, errors } = boot();
+  const tr = w.__tracker;
+  const tick = () => new Promise(r => setTimeout(r, 0));
+  click(w, d.getElementById('lang-btn')); click(w, d.querySelector('[data-action="lang"][data-lang="ru"]'));
+  // ссылки
+  const P = u => tr.ytParse(u);
+  ok(P('https://music.youtube.com/watch?v=dQw4w9WgXcQ&list=RDAMVMdQw4w9WgXcQ')?.list === 'RDAMVMdQw4w9WgXcQ', 'YouTube Music: трек с плейлистом');
+  ok(P('https://youtu.be/dQw4w9WgXcQ?si=abc')?.v === 'dQw4w9WgXcQ', 'youtu.be: короткая ссылка');
+  ok(P('https://www.youtube.com/playlist?list=PL1234567890abc')?.v === '' , 'плейлист без трека');
+  ok(P('https://m.youtube.com/shorts/dQw4w9WgXcQ')?.v === 'dQw4w9WgXcQ', 'shorts и m.youtube.com');
+  ok(!P('https://evil.com/watch?v=dQw4w9WgXcQ') && !P('https://youtube.com.evil.com/watch?v=dQw4w9WgXcQ') && !P('javascript:alert(1)') && !P('https://www.youtube.com/watch?v=short') && !P(''), 'чужие адреса и мусор отклоняются');
+  // кнопка ♪ и лист
+  const mb = d.getElementById('music-btn');
+  ok(mb && mb.closest('.top-tools') && mb.closest('.top-tools').contains(d.getElementById('lang-pick')), 'кнопка ♪ в шапке рядом с глобусом');
+  click(w, mb);
+  ok(!d.getElementById('mp-sheet').hidden, 'кнопка ♪ открывает окно «Музыка»');
+  ok(d.getElementById('mp-wake').checked, 'по умолчанию экран не гаснет');
+  d.getElementById('mp-url').value = 'https://evil.com/x';
+  d.getElementById('mp-form').dispatchEvent(new w.Event('submit', { cancelable: true, bubbles: true }));
+  ok(!d.getElementById('mp-sheet').hidden && /не похоже/.test(d.getElementById('mp-msg').textContent), 'чужая ссылка: ошибка, окно не закрывается');
+  // заглушка YouTube IFrame API
+  const calls = [];
+  w.YT = { Player: class { constructor(id, o) { this.id = id; this.o = o; calls.push(this); this.log = []; setTimeout(() => o.events.onReady({ target: this }), 0); }
+    playVideo() { this.log.push('play'); } pauseVideo() { this.log.push('pause'); } nextVideo() { this.log.push('next'); } destroy() { this.log.push('destroy'); } } };
+  const wl = { req: 0, rel: 0 };
+  Object.defineProperty(w.navigator, 'wakeLock', { configurable: true, value: { request: async () => { wl.req++; return { release: async () => { wl.rel++; }, addEventListener() {} }; } } });
+  d.getElementById('mp-url').value = 'https://music.youtube.com/watch?v=dQw4w9WgXcQ&list=RDAMVMdQw4w9WgXcQ';
+  d.getElementById('mp-form').dispatchEvent(new w.Event('submit', { cancelable: true, bubbles: true }));
+  await tick(); await tick();
+  const pl = calls[0];
+  ok(d.getElementById('mp-sheet').hidden && !d.getElementById('mp').hidden, '«Играть»: окно закрылось, окошко плеера на экране');
+  ok(pl && pl.o.host === 'https://www.youtube-nocookie.com' && pl.o.width === 200 && pl.o.height === 200, 'плеер youtube-nocookie, 200×200 (минимум по правилам YouTube)');
+  ok(pl && pl.o.playerVars.playsinline === 1 && pl.o.playerVars.list === 'RDAMVMdQw4w9WgXcQ' && pl.o.playerVars.listType === 'playlist' && pl.o.playerVars.origin === 'https://example.test' && pl.o.videoId === 'dQw4w9WgXcQ', 'playsinline, плейлист, origin и трек переданы');
+  ok(pl && pl.log.includes('play'), 'музыка стартует сама');
+  ok(tr.state.music.url.includes('dQw4w9WgXcQ') && JSON.parse(w.localStorage.getItem('silovoy-kontur-v5')).music.url.includes('dQw4w9WgXcQ'), 'ссылка сохранена на телефоне');
+  ok(mb.classList.contains('on'), 'на кнопке ♪ зелёная точка, пока плеер открыт');
+  ok(wl.req === 1 && tr.wakeLock, 'открытый плеер держит экран включённым');
+  // свернуть = пауза
+  click(w, d.querySelector('[data-action="mp-min"]'));
+  ok(pl.log.at(-1) === 'pause' && d.getElementById('mp').hidden && !d.getElementById('mp-bub').hidden, '«−»: пауза и круглая кнопка ♪');
+  await tick();
+  ok(!tr.wakeLock && wl.rel === 1, 'свёрнутый плеер без тренировки отпускает экран');
+  click(w, d.getElementById('mp-bub'));
+  ok(pl.log.at(-1) === 'play' && !d.getElementById('mp').hidden && d.getElementById('mp-bub').hidden, 'круглая кнопка продолжает музыку');
+  await tick();
+  // угол
+  const c0 = tr.state.music.corner;
+  click(w, d.querySelector('[data-action="mp-move"]'));
+  ok(tr.state.music.corner !== c0 && d.getElementById('mp').dataset.c === tr.state.music.corner, '⇄ переставляет окошко в другой угол и запоминает');
+  ok(/\.mp \{[^}]*width: 200px/.test(html) && /\.mp-frame \{ width: 200px; height: 200px/.test(html), 'CSS: окошко 200×200');
+  // запрет встраивания
+  pl.o.events.onError({ data: 150 });
+  ok(pl.log.at(-1) === 'next' && /следующий/.test(d.getElementById('toast-text').textContent), 'трек запрещён к встраиванию: переход к следующему');
+  // уход из приложения = пауза
+  Object.defineProperty(d, 'hidden', { configurable: true, get: () => true });
+  d.dispatchEvent(new w.Event('visibilitychange'));
+  ok(pl.log.at(-1) === 'pause', 'трекер свёрнут: музыка на паузе (в фоне не играет)');
+  Object.defineProperty(d, 'hidden', { configurable: true, get: () => false });
+  d.dispatchEvent(new w.Event('visibilitychange'));
+  await tick();
+  // закрыть
+  click(w, d.querySelector('[data-action="mp-close"]'));
+  await tick();
+  ok(pl.log.at(-1) === 'destroy' && d.getElementById('mp').hidden && d.getElementById('mp-bub').hidden && !mb.classList.contains('on'), '× закрывает плеер');
+  // тренировка держит экран
+  const r0 = wl.req, l0 = wl.rel;
+  click(w, d.querySelector('[data-tab="today"]'));
+  click(w, d.querySelector('[data-action="r-done"]'));
+  click(w, d.querySelector('[data-action="start"]'));
+  await tick();
+  ok(wl.req === r0 + 1, 'тренировка началась: экран не гаснет');
+  click(w, d.querySelector('[data-tab="more"]'));
+  const sw2 = d.querySelector('main [data-action="mp-wake"]');
+  ok(sw2 && sw2.checked, 'в «Ещё» есть переключатель «Не гасить экран»');
+  sw2.checked = false; sw2.dispatchEvent(new w.Event('change', { bubbles: true }));
+  await tick();
+  ok(tr.state.music.wake === false && wl.rel === l0 + 1, 'переключатель выключен: экран отпущен');
+  sw2.checked = true; sw2.dispatchEvent(new w.Event('change', { bubbles: true }));
+  await tick();
+  click(w, d.querySelector('[data-tab="today"]'));
+  markAll(w, d);
+  click(w, d.querySelector('[data-action="finish"]'));
+  await tick();
+  ok(!tr.wakeLock, 'тренировка завершена: экран отпущен');
+  // помощь
+  click(w, d.querySelector('[data-tab="more"]'));
+  const help = [...d.querySelectorAll('details.info')].find(x => /Музыка на тренировке/.test(x.querySelector('summary').textContent));
+  ok(help && /YouTube Music/.test(help.textContent) && /Spotify/.test(help.textContent) && /iOS 18\.4/.test(help.textContent) && /Обновление ПО/.test(help.textContent), 'помощь: YouTube Music, Spotify, iOS 18.4 и где обновить');
+  // переводы
+  for (const lang of ['uk', 'en', 'he', 'ar']) {
+    click(w, d.getElementById('lang-btn')); click(w, d.querySelector(`[data-action="lang"][data-lang="${lang}"]`));
+    tr.MISS.clear();
+    click(w, d.querySelector('[data-tab="more"]'));
+    click(w, d.getElementById('music-btn'));
+    d.getElementById('mp-url').value = 'x'; d.getElementById('mp-url').dispatchEvent(new w.Event('input'));
+    d.getElementById('mp-url').value = ''; d.getElementById('mp-url').dispatchEvent(new w.Event('input'));
+    for (const k of ['Плейлист', 'Трек', 'Плеер YouTube не загрузился. Нужен интернет.', 'Этот трек нельзя играть вне YouTube — включаю следующий', 'Этот трек нельзя встроить: владелец запретил. Попробуй другой.', 'Плеер YouTube не смог открыть ссылку. Попробуй другую.']) tr.T(k);
+    click(w, d.querySelector('[data-action="mp-cancel"]'));
+    const miss = [...tr.MISS];
+    ok(miss.length === 0, `${lang}: плеер и помощь переведены: ` + miss.join(' | '));
+    const sh = d.getElementById('mp-sheet').textContent + d.getElementById('music-btn').getAttribute('aria-label');
+    ok(lang === 'uk' || !/[а-яА-ЯёЁ]/.test(sh), `${lang}: окно «Музыка» без русского текста`);
+  }
+  // миграция
+  const bad = boot('', { ['silovoy-kontur-v5']: JSON.stringify({ music: { url: 'https://evil.com/x', corner: 'zz', wake: 'no' } }) });
+  const m = bad.w.__tracker.state.music;
+  ok(m.url === '' && m.corner === 'br' && m.wake === true, 'испорченные настройки плеера чинятся при загрузке');
+  ok(bad.errors.length === 0, 'миграция без ошибок JS: ' + bad.errors.join(' | '));
+  bad.w.close();
+  ok(errors.length === 0, 'v10.8: нет ошибок JS: ' + errors.join(' | '));
+  w.close();
+}
+
+// 16. v10.9: имя под иконкой — LiftUp-BellyDown через дефис
+{
+  console.log('16. v10.9: имя под иконкой');
+  const man = JSON.parse(readFileSync(join(root, 'manifest.webmanifest'), 'utf8'));
+  ok(man.short_name === 'LiftUp-BellyDown', 'манифест: короткое имя LiftUp-BellyDown');
+  ok(/<meta name="apple-mobile-web-app-title" content="LiftUp-BellyDown"/.test(html), 'iPhone: имя под иконкой LiftUp-BellyDown');
+  const bar = boot('?app=bar');
+  ok(bar.d.getElementById('app-title').content === 'Турник', 'приложение «Турник»: своё имя под иконкой');
+  ok(bar.errors.length === 0, 'v10.9: нет ошибок JS: ' + bar.errors.join(' | '));
+  bar.w.close();
 }
 
 console.log(`\n${passes} проверок прошло, ${failures} не прошло`);
