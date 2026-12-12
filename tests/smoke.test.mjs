@@ -269,7 +269,7 @@ if (Number(ver) >= 10.3) {
   const s3 = tr.plannedSets('squat', 3).map(x => x.reps).join('/');
   ok(s3 === '5/3/1', '3-я неделя 5/3/1: 5/3/1+, а не 5/5/5+: ' + s3);
   ok(tr.plannedSets('squat', 3)[2].amrap, '3-я неделя: последний подход «+»');
-  ok(d.getElementById('kicker').textContent === 'LiftUp BellyDown · 5/3/1' && d.title === 'LiftUp BellyDown · 5/3/1', 'шапка: LiftUp BellyDown · 5/3/1');
+  ok(d.getElementById('kicker').textContent === 'LiftUp-BellyDown · 5/3/1' && d.title === 'LiftUp-BellyDown · 5/3/1', 'шапка: LiftUp-BellyDown · 5/3/1');
   // оговорка перед первой тренировкой
   ok(!!d.querySelector('.disclaimer-card'), 'на «Сегодня» есть оговорка перед первой тренировкой');
   click(w, d.querySelector('[data-action="disc-ok"]'));
@@ -304,7 +304,7 @@ if (Number(ver) >= 10.3) {
   ok(tr.state.scheme === '5x5' && p.length === 5 && p.every(x => x.reps === 5 && !x.amrap), '5×5: пять подходов по 5');
   ok(Math.abs(p[0].load - tm * 0.8) <= 2.5, `5×5, неделя 1: ≈80% TM (${p[0].load} от ${tm})`);
   ok($$(d, '[data-panel="plan"] thead th').length === 6, 'таблица плана: 5 колонок подходов');
-  ok(d.getElementById('kicker').textContent === 'LiftUp BellyDown · 5×5', 'шапка: LiftUp BellyDown · 5×5');
+  ok(d.getElementById('kicker').textContent === 'LiftUp-BellyDown · 5×5', 'шапка: LiftUp-BellyDown · 5×5');
   ok(!/Силовой контур|Strength Circuit|מעגל כוח|دائرة القوة/.test(html + i18n + readFileSync(join(root, 'install.html'), 'utf8') + readFileSync(join(root, 'manifest.webmanifest'), 'utf8')), 'старое название нигде не осталось');
   click(w, d.querySelector('[data-action="scheme"][data-id="3x3"]'));
   p = tr.plannedSets('squat', 3);
@@ -545,16 +545,16 @@ console.log('12. v10.5: украинский и глобус');
   iw.close();
 }
 
-// 13. v10.6: новое имя LiftUp BellyDown и карта нагрузки на мышцы в листе техники
+// 13. v10.6: новое имя LiftUp-BellyDown и карта нагрузки на мышцы в листе техники
 {
-  console.log('13. v10.6: LiftUp BellyDown и карта мышц');
+  console.log('13. v10.6: LiftUp-BellyDown и карта мышц');
   for (const f of ['index.html', 'install.html', 'manifest.webmanifest', 'sw.js', 'i18n.js']) ok(!readFileSync(join(root, f), 'utf8').includes('TrainingTracker'), `${f}: старого имени TrainingTracker нет`);
   const man = JSON.parse(readFileSync(join(root, 'manifest.webmanifest'), 'utf8'));
-  ok(man.name === 'LiftUp BellyDown' && man.short_name === 'LiftUp', 'манифест: имя LiftUp BellyDown, короткое LiftUp');
+  ok(man.name === 'LiftUp-BellyDown' && man.short_name === 'LiftUp', 'манифест: имя LiftUp-BellyDown, короткое LiftUp');
   const { w, d, errors } = boot();
   const tr = w.__tracker;
   click(w, d.getElementById('lang-btn')); click(w, d.querySelector('[data-action="lang"][data-lang="ru"]'));
-  ok(d.getElementById('kicker').textContent.startsWith('LiftUp BellyDown · ') && d.title.startsWith('LiftUp BellyDown · '), 'шапка и заголовок окна: LiftUp BellyDown');
+  ok(d.getElementById('kicker').textContent.startsWith('LiftUp-BellyDown · ') && d.title.startsWith('LiftUp-BellyDown · '), 'шапка и заголовок окна: LiftUp-BellyDown');
   const ids = [...Object.keys(tr.TECH), 'pause_squat', 'box_squat', 'pause_bench', 'pause_dl', 'deficit_dl', 'bbb_squat', 'fsl_bench', 'bbb_deadlift', 'fsl_press'];
   const LV = { 4: '#ff453a', 3: '#ff9f0a', 2: '#32d74b', 1: '#0a84ff' };
   for (const id of ids) {
@@ -583,6 +583,19 @@ console.log('12. v10.5: украинский и глобус');
   }
   ok(errors.length === 0, 'v10.6: нет ошибок JS: ' + errors.join(' | '));
   w.close();
+}
+
+// 14. v10.7: имя через дефис и иконка «Гриф вверх»
+{
+  console.log('14. v10.7: LiftUp-BellyDown и иконка «Гриф вверх»');
+  for (const f of ['index.html', 'install.html', 'manifest.webmanifest', 'sw.js', 'i18n.js']) ok(!readFileSync(join(root, f), 'utf8').includes('LiftUp BellyDown'), `${f}: имя без пробела, только LiftUp-BellyDown`);
+  for (const f of ['icon-192.svg', 'icon-512.svg']) {
+    const svg = readFileSync(join(root, f), 'utf8');
+    ok(svg.includes('#d62a2a') && svg.includes('#3b6fe0') && svg.includes('M96 158V98'), `${f}: иконка «Гриф вверх» (блины и стрелка вверх)`);
+    ok(svg.includes('scale(.86)'), `${f}: рисунок внутри безопасной зоны maskable`);
+  }
+  const man = JSON.parse(readFileSync(join(root, 'manifest.webmanifest'), 'utf8'));
+  ok(man.name === 'LiftUp-BellyDown' && man.short_name === 'LiftUp', 'манифест: имя LiftUp-BellyDown, короткое LiftUp');
 }
 
 console.log(`\n${passes} проверок прошло, ${failures} не прошло`);
