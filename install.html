@@ -6,9 +6,9 @@
   <meta name="color-scheme" content="light">
   <meta name="theme-color" content="#d5d7d2" media="(prefers-color-scheme: dark)">
   <meta name="theme-color" content="#d5d7d2" media="(prefers-color-scheme: light)">
-  <meta name="description" content="TrainingTracker: трекер 5/3/1, подтягиваний и брусьев. Как установить на iPhone и Android и как пользоваться.">
+  <meta name="description" content="LiftUp BellyDown: трекер 5/3/1, подтягиваний и брусьев. Как установить на iPhone и Android и как пользоваться.">
   <link rel="icon" href="icon-192.svg" type="image/svg+xml">
-  <title>TrainingTracker · установка</title>
+  <title>LiftUp BellyDown · установка</title>
   <style>
     /* Страница «Поделиться»: что это, как установить, как пользоваться. Без внешних запросов. */
     :root { color-scheme: light; --bg:#d5d7d2; --surface:#fff; --line:#d3d5d0; --text:#1f2328; --muted:#51575e; --accent:#1f2328; --accent-ink:#fff; --accent-soft:#e4eaf7; --accent-text:#1f4fb8; }
@@ -18,9 +18,19 @@
     .top { display:flex; align-items:center; justify-content:space-between; gap:8px; }
     .brand { display:flex; align-items:center; gap:10px; font-weight:700; }
     .brand img { width:40px; height:40px; border-radius:10px; }
-    .langs { display:flex; gap:4px; }
-    .langs button { min-width:40px; min-height:36px; padding:0 8px; border-radius:10px; border:1px solid var(--line); background:var(--surface); color:var(--text); font:inherit; font-size:.8125rem; font-weight:700; }
-    .langs button[aria-pressed="true"] { background:var(--accent); color:var(--accent-ink); border-color:var(--accent); }
+    .lang-pick { position:relative; flex-shrink:0; }
+    .globe-btn { display:inline-flex; align-items:center; gap:6px; min-height:44px; padding:0 14px 0 10px; border-radius:999px; border:0; font:inherit; font-size:.875rem; font-weight:800; letter-spacing:.04em; color:#fff; cursor:pointer;
+      background:radial-gradient(circle at 30% 25%,#6f93ec 0%,#3a63c9 45%,#1f4fb8 100%); box-shadow:0 3px 0 #143479,0 6px 12px rgba(20,52,121,.28),inset 0 1px 0 rgba(255,255,255,.35); }
+    .globe-btn:active, .globe-btn[aria-expanded="true"] { transform:translateY(2px); box-shadow:0 1px 0 #143479,0 2px 6px rgba(20,52,121,.25),inset 0 1px 0 rgba(255,255,255,.3); }
+    .globe-btn .globe { width:24px; height:24px; fill:rgba(255,255,255,.16); stroke:#fff; stroke-width:1.5; }
+    .globe-btn:focus-visible { outline:3px solid #f2b705; outline-offset:2px; }
+    .lang-menu { position:absolute; top:calc(100% + 8px); inset-inline-end:0; z-index:20; min-width:196px; padding:6px; border-radius:16px; background:var(--surface); border:1px solid var(--line); box-shadow:0 12px 28px rgba(0,0,0,.18); display:grid; gap:2px; }
+    .lang-menu[hidden] { display:none; }
+    .lang-menu button { display:flex; align-items:center; gap:10px; min-height:44px; padding:0 12px; border:0; border-radius:10px; background:transparent; color:var(--text); font:inherit; font-size:.9375rem; text-align:start; cursor:pointer; }
+    .lang-menu button b { min-width:28px; font-size:.75rem; letter-spacing:.04em; color:var(--muted); }
+    .lang-menu button[aria-pressed="true"] { background:var(--accent); color:var(--accent-ink); }
+    .lang-menu button[aria-pressed="true"] b { color:inherit; }
+    .lang-menu button[aria-pressed="true"]::after { content:"✓"; margin-inline-start:auto; font-weight:800; }
     h1 { font-size:1.5rem; line-height:1.25; margin:20px 0 6px; }
     .lead { color:var(--muted); margin:0 0 16px; }
     .card { background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:14px 16px; margin:12px 0; }
@@ -41,11 +51,15 @@
 <main>
   <div class="top">
     <div class="brand"><img id="icon" src="icon-192.svg" alt=""><span id="name"></span></div>
-    <div class="langs" role="group" aria-label="Язык · Language · שפה · اللغة">
-      <button type="button" data-lang="ru" aria-label="Русский">RU</button>
-      <button type="button" data-lang="en" aria-label="English">EN</button>
-      <button type="button" data-lang="he" aria-label="עברית">HE</button>
-      <button type="button" data-lang="ar" aria-label="العربية">AR</button>
+    <div class="lang-pick" id="lang-pick">
+      <button type="button" class="globe-btn" id="lang-btn" aria-haspopup="true" aria-expanded="false" aria-controls="lang-menu" aria-label="Language · Мова · Язык · שפה · اللغة"><svg class="globe" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2"/><ellipse cx="12" cy="12" rx="4.2" ry="9.2"/><path d="M3 12h18M4.6 7.2h14.8M4.6 16.8h14.8"/></svg><span id="lang-code">RU</span></button>
+      <div class="lang-menu" id="lang-menu" role="group" aria-label="Language · Мова · Язык · שפה · اللغة" hidden>
+        <button type="button" data-lang="ru" lang="ru"><b>RU</b><span>Русский</span></button>
+        <button type="button" data-lang="uk" lang="uk"><b>UK</b><span>Українська</span></button>
+        <button type="button" data-lang="en" lang="en"><b>EN</b><span>English</span></button>
+        <button type="button" data-lang="he" lang="he" dir="rtl"><b>HE</b><span>עברית</span></button>
+        <button type="button" data-lang="ar" lang="ar" dir="rtl"><b>AR</b><span>العربية</span></button>
+      </div>
     </div>
   </div>
   <div id="content"></div>
@@ -56,12 +70,13 @@
   'use strict';
   const q = new URLSearchParams(location.search);
   const BAR = q.get('app') === 'bar';
-  const DIR = { ru: 'ltr', en: 'ltr', he: 'rtl', ar: 'rtl' };
+  const DIR = { ru: 'ltr', uk: 'ltr', en: 'ltr', he: 'rtl', ar: 'rtl' };
   function guess() {
     const l = (q.get('lang') || '').toLowerCase();
     if (DIR[l]) return l;
     for (const x of (navigator.languages || [navigator.language || '']).map(s => String(s).toLowerCase())) {
-      if (x.startsWith('ru') || x.startsWith('uk')) return 'ru';
+      if (x.startsWith('uk')) return 'uk';
+      if (x.startsWith('ru')) return 'ru';
       if (x.startsWith('he') || x.startsWith('iw')) return 'he';
       if (x.startsWith('ar')) return 'ar';
       if (x.startsWith('en')) return 'en';
@@ -71,7 +86,7 @@
   // Тексты. «bar» — для отдельной версии «Турник и брусья».
   const TX = {
     ru: {
-      name: 'TrainingTracker', barName: 'Турник и брусья', title: 'установка',
+      name: 'LiftUp BellyDown', barName: 'Турник и брусья', title: 'установка',
       h1: 'Трекер силовых тренировок у тебя в телефоне',
       lead: 'Программа 5/3/1 для штанги (присед, жим, становая) плюс подтягивания и брусья: лесенки, RFPP, Armstrong и силовые 3×3 и 5×5 с весом. Вес на каждый подход считается сам.',
       barLead: 'Подтягивания и брусья: вписываешь свой максимум, приложение строит программу — лесенки, RFPP, Armstrong или силовые 3×3 и 5×5 с весом.',
@@ -82,13 +97,30 @@
       andH: 'Установка на Android',
       and: ['Открой эту страницу в <b>Chrome</b>.', 'Нажми «Открыть приложение».', 'Нажми меню <kbd>⋮</kbd> → «Установить приложение» (или «Добавить на главный экран»).', 'Подтверди — на экране появится иконка.'],
       useH: 'Как пользоваться',
-      use: ['Язык меняется кнопками RU · EN · HE · AR вверху.', '<b>Штанга 5/3/1:</b> на вкладке «Сегодня» отметь самочувствие, нажми «Начать тренировку», отмечай подходы ✓ и нажми «Завершить». Вес считается от тренировочного максимума.', '<b>Турник и брусья:</b> впиши свой максимум повторов — программа построится сама. В конце блока — тест, и программа пересчитается.', '<b>Кнопка i</b> рядом с упражнением — анимация движения и главное по технике.', 'Перед сменой телефона: «Ещё» → «Экспорт резервной копии».'],
-      barUse: ['Язык меняется кнопками RU · EN · HE · AR вверху.', 'Выбери подтягивания или брусья и впиши свой максимум повторов — программа построится сама.', 'Во время тренировки вписывай сделанные повторы и отмечай ✓. В конце блока — тест, и программа пересчитается.', '<b>Кнопка i</b> рядом с упражнением — анимация движения и главное по технике.', 'Перед сменой телефона: «Ещё» → «Экспорт резервной копии».'],
+      use: ['Язык меняется кнопкой с глобусом вверху.', '<b>Штанга 5/3/1:</b> на вкладке «Сегодня» отметь самочувствие, нажми «Начать тренировку», отмечай подходы ✓ и нажми «Завершить». Вес считается от тренировочного максимума.', '<b>Турник и брусья:</b> впиши свой максимум повторов — программа построится сама. В конце блока — тест, и программа пересчитается.', '<b>Кнопка i</b> рядом с упражнением — анимация движения и главное по технике.', 'Перед сменой телефона: «Ещё» → «Экспорт резервной копии».'],
+      barUse: ['Язык меняется кнопкой с глобусом вверху.', 'Выбери подтягивания или брусья и впиши свой максимум повторов — программа построится сама.', 'Во время тренировки вписывай сделанные повторы и отмечай ✓. В конце блока — тест, и программа пересчитается.', '<b>Кнопка i</b> рядом с упражнением — анимация движения и главное по технике.', 'Перед сменой телефона: «Ещё» → «Экспорт резервной копии».'],
       upd: 'Обновления приходят сами: открой приложение с интернетом, закрой и открой снова.',
       safe: 'Это не медицинская рекомендация. Если есть боль или ограничения по здоровью — посоветуйся с врачом или физиотерапевтом.'
     },
+    uk: {
+      name: 'LiftUp BellyDown', barName: 'Турнік і бруси', title: 'встановлення',
+      h1: 'Трекер силових тренувань у твоєму телефоні',
+      lead: 'Програма 5/3/1 для штанги (присід, жим, станова) плюс підтягування й бруси: драбинки, RFPP, Armstrong і силові 3×3 та 5×5 з вагою. Вага на кожен підхід рахується сама.',
+      barLead: 'Підтягування й бруси: вписуєш свій максимум, застосунок будує програму — драбинки, RFPP, Armstrong або силові 3×3 та 5×5 з вагою.',
+      free: 'Безкоштовно, без реєстрації й реклами. Працює без інтернету. Дані зберігаються лише у твоєму телефоні.',
+      open: 'Відкрити застосунок', copy: 'Скопіювати посилання', copied: 'Посилання скопійовано', copyFail: 'Скопіюй посилання з адресного рядка',
+      iosH: 'Встановлення на iPhone',
+      ios: ['Відкрий цю сторінку в <b>Safari</b>.', 'Натисни «Відкрити застосунок».', 'Унизу натисни «Поділитися» <kbd>□↑</kbd>.', 'Вибери «На екран „Додому“» і натисни «Додати».'],
+      andH: 'Встановлення на Android',
+      and: ['Відкрий цю сторінку в <b>Chrome</b>.', 'Натисни «Відкрити застосунок».', 'Натисни меню <kbd>⋮</kbd> → «Встановити застосунок» (або «Додати на головний екран»).', 'Підтверди — на екрані з’явиться іконка.'],
+      useH: 'Як користуватися',
+      use: ['Мова змінюється кнопкою з глобусом угорі.', '<b>Штанга 5/3/1:</b> на вкладці «Сьогодні» познач самопочуття, натисни «Почати тренування», позначай підходи ✓ і натисни «Завершити». Вага рахується від тренувального максимуму.', '<b>Турнік і бруси:</b> впиши свій максимум повторень — програма побудується сама. Наприкінці блоку — тест, і програма перерахується.', '<b>Кнопка i</b> поруч із вправою — анімація руху й головне щодо техніки.', 'Перед зміною телефона: «Ще» → «Експорт резервної копії».'],
+      barUse: ['Мова змінюється кнопкою з глобусом угорі.', 'Вибери підтягування або бруси й впиши свій максимум повторень — програма побудується сама.', 'Під час тренування вписуй зроблені повторення й позначай ✓. Наприкінці блоку — тест, і програма перерахується.', '<b>Кнопка i</b> поруч із вправою — анімація руху й головне щодо техніки.', 'Перед зміною телефона: «Ще» → «Експорт резервної копії».'],
+      upd: 'Оновлення приходять самі: відкрий застосунок з інтернетом, закрий і відкрий знову.',
+      safe: 'Це не медична рекомендація. Якщо є біль або обмеження щодо здоров’я — порадься з лікарем або фізіотерапевтом.'
+    },
     en: {
-      name: 'TrainingTracker', barName: 'Pull-ups & Dips', title: 'install',
+      name: 'LiftUp BellyDown', barName: 'Pull-ups & Dips', title: 'install',
       h1: 'A strength training tracker on your phone',
       lead: 'The 5/3/1 barbell program (squat, bench press, deadlift, overhead press) plus pull-ups and dips: ladders, RFPP, Armstrong and weighted 3×3 and 5×5 strength. The weight for every set is calculated for you.',
       barLead: 'Pull-ups and dips: enter your max reps and the app builds the program — ladders, RFPP, Armstrong or weighted 3×3 and 5×5 strength.',
@@ -99,13 +131,13 @@
       andH: 'Install on Android',
       and: ['Open this page in <b>Chrome</b>.', 'Tap “Open the app”.', 'Tap the menu <kbd>⋮</kbd> → “Install app” (or “Add to Home screen”).', 'Confirm — the icon appears on your home screen.'],
       useH: 'How to use',
-      use: ['Switch the language with the RU · EN · HE · AR buttons at the top.', '<b>Barbell 5/3/1:</b> on the “Today” tab set how you feel, tap “Start session”, mark sets ✓ and tap “Finish”. Weights are based on your training max.', '<b>Pull-ups & dips:</b> enter your max reps — the program builds itself. At the end of a block there is a test and the program is recalculated.', '<b>The i button</b> next to an exercise shows a movement animation and key technique tips.', 'Before changing phones: “More” → “Export backup”.'],
-      barUse: ['Switch the language with the RU · EN · HE · AR buttons at the top.', 'Choose pull-ups or dips and enter your max reps — the program builds itself.', 'During a session enter your actual reps and mark ✓. At the end of a block there is a test and the program is recalculated.', '<b>The i button</b> next to an exercise shows a movement animation and key technique tips.', 'Before changing phones: “More” → “Export backup”.'],
+      use: ['Switch the language with the globe button at the top.', '<b>Barbell 5/3/1:</b> on the “Today” tab set how you feel, tap “Start session”, mark sets ✓ and tap “Finish”. Weights are based on your training max.', '<b>Pull-ups & dips:</b> enter your max reps — the program builds itself. At the end of a block there is a test and the program is recalculated.', '<b>The i button</b> next to an exercise shows a movement animation and key technique tips.', 'Before changing phones: “More” → “Export backup”.'],
+      barUse: ['Switch the language with the globe button at the top.', 'Choose pull-ups or dips and enter your max reps — the program builds itself.', 'During a session enter your actual reps and mark ✓. At the end of a block there is a test and the program is recalculated.', '<b>The i button</b> next to an exercise shows a movement animation and key technique tips.', 'Before changing phones: “More” → “Export backup”.'],
       upd: 'Updates arrive on their own: open the app while online, close it and open it again.',
       safe: 'This is not medical advice. If you have pain or health limitations, talk to a doctor or physiotherapist.'
     },
     he: {
-      name: 'TrainingTracker', barName: 'מתח ומקבילים', title: 'התקנה',
+      name: 'LiftUp BellyDown', barName: 'מתח ומקבילים', title: 'התקנה',
       h1: 'אפליקציה לאימוני כוח בטלפון שלך',
       lead: 'תוכנית 5/3/1 עם מוט (Squat, Bench press, Deadlift, Overhead press) ועוד מתח ומקבילים: סולמות, RFPP, Armstrong ואימוני כוח 3×3 ו־5×5 עם משקל. המשקל לכל סט מחושב לבד.',
       barLead: 'מתח ומקבילים: רושמים את מספר החזרות המרבי, והאפליקציה בונה תוכנית — סולמות, RFPP, Armstrong או כוח 3×3 ו־5×5 עם משקל.',
@@ -116,13 +148,13 @@
       andH: 'התקנה באנדרואיד',
       and: ['פתח את הדף הזה ב־<b>Chrome</b>.', 'הקש „פתח את האפליקציה”.', 'הקש על התפריט <kbd>⋮</kbd> ← „התקנת אפליקציה” (או „הוספה למסך הבית”).', 'אשר — האייקון יופיע במסך הבית.'],
       useH: 'איך משתמשים',
-      use: ['מחליפים שפה בכפתורים RU · EN · HE · AR למעלה.', '<b>מוט 5/3/1:</b> בלשונית „היום” סמן איך אתה מרגיש, הקש „התחל אימון”, סמן סטים ✓ והקש „סיים”. המשקלים מחושבים לפי מקסימום האימון.', '<b>מתח ומקבילים:</b> רשום את מספר החזרות המרבי — התוכנית נבנית לבד. בסוף הבלוק יש מבחן, והתוכנית מחושבת מחדש.', '<b>כפתור i</b> ליד התרגיל — אנימציה של התנועה ודגשי טכניקה.', 'לפני החלפת טלפון: „עוד” ← „ייצוא גיבוי”.'],
-      barUse: ['מחליפים שפה בכפתורים RU · EN · HE · AR למעלה.', 'בחר מתח או מקבילים ורשום את מספר החזרות המרבי — התוכנית נבנית לבד.', 'באימון רשום את החזרות בפועל וסמן ✓. בסוף הבלוק יש מבחן, והתוכנית מחושבת מחדש.', '<b>כפתור i</b> ליד התרגיל — אנימציה של התנועה ודגשי טכניקה.', 'לפני החלפת טלפון: „עוד” ← „ייצוא גיבוי”.'],
+      use: ['מחליפים שפה בכפתור הגלובוס למעלה.', '<b>מוט 5/3/1:</b> בלשונית „היום” סמן איך אתה מרגיש, הקש „התחל אימון”, סמן סטים ✓ והקש „סיים”. המשקלים מחושבים לפי מקסימום האימון.', '<b>מתח ומקבילים:</b> רשום את מספר החזרות המרבי — התוכנית נבנית לבד. בסוף הבלוק יש מבחן, והתוכנית מחושבת מחדש.', '<b>כפתור i</b> ליד התרגיל — אנימציה של התנועה ודגשי טכניקה.', 'לפני החלפת טלפון: „עוד” ← „ייצוא גיבוי”.'],
+      barUse: ['מחליפים שפה בכפתור הגלובוס למעלה.', 'בחר מתח או מקבילים ורשום את מספר החזרות המרבי — התוכנית נבנית לבד.', 'באימון רשום את החזרות בפועל וסמן ✓. בסוף הבלוק יש מבחן, והתוכנית מחושבת מחדש.', '<b>כפתור i</b> ליד התרגיל — אנימציה של התנועה ודגשי טכניקה.', 'לפני החלפת טלפון: „עוד” ← „ייצוא גיבוי”.'],
       upd: 'העדכונים מגיעים לבד: פתח את האפליקציה כשיש אינטרנט, סגור ופתח שוב.',
       safe: 'זו לא המלצה רפואית. אם יש כאב או מגבלה רפואית — התייעץ עם רופא או פיזיותרפיסט.'
     },
     ar: {
-      name: 'TrainingTracker', barName: 'العقلة والمتوازي', title: 'التثبيت',
+      name: 'LiftUp BellyDown', barName: 'العقلة والمتوازي', title: 'التثبيت',
       h1: 'متتبّع تمارين القوة على هاتفك',
       lead: 'برنامج 5/3/1 بالبار (Squat وBench press وDeadlift وOverhead press) إضافة إلى العقلة والمتوازي: السلالم وRFPP وArmstrong وتمارين القوة 3×3 و5×5 بوزن. يُحسب وزن كل مجموعة تلقائيًا.',
       barLead: 'العقلة والمتوازي: أدخل أقصى عدد تكرارات، ويبني التطبيق البرنامج — السلالم أو RFPP أو Armstrong أو القوة 3×3 و5×5 بوزن.',
@@ -133,8 +165,8 @@
       andH: 'التثبيت على Android',
       and: ['افتح هذه الصفحة في <b>Chrome</b>.', 'اضغط «افتح التطبيق».', 'اضغط القائمة <kbd>⋮</kbd> ← «تثبيت التطبيق» (أو «إضافة إلى الشاشة الرئيسية»).', 'أكّد — ستظهر الأيقونة على الشاشة الرئيسية.'],
       useH: 'طريقة الاستخدام',
-      use: ['غيّر اللغة بأزرار RU · EN · HE · AR في الأعلى.', '<b>البار 5/3/1:</b> في تبويب «اليوم» حدّد حالتك، اضغط «ابدأ الحصة»، علّم المجموعات ✓ واضغط «إنهاء». تُحسب الأوزان من الحد الأقصى التدريبي.', '<b>العقلة والمتوازي:</b> أدخل أقصى عدد تكرارات — يُبنى البرنامج تلقائيًا. في نهاية الكتلة اختبار ويُعاد حساب البرنامج.', '<b>زر i</b> بجانب التمرين — رسم متحرك للحركة وأهم نصائح التقنية.', 'قبل تغيير الهاتف: «المزيد» ← «تصدير نسخة احتياطية».'],
-      barUse: ['غيّر اللغة بأزرار RU · EN · HE · AR في الأعلى.', 'اختر العقلة أو المتوازي وأدخل أقصى عدد تكرارات — يُبنى البرنامج تلقائيًا.', 'أثناء الحصة أدخل تكراراتك الفعلية وعلّم ✓. في نهاية الكتلة اختبار ويُعاد حساب البرنامج.', '<b>زر i</b> بجانب التمرين — رسم متحرك للحركة وأهم نصائح التقنية.', 'قبل تغيير الهاتف: «المزيد» ← «تصدير نسخة احتياطية».'],
+      use: ['غيّر اللغة بزر الكرة الأرضية في الأعلى.', '<b>البار 5/3/1:</b> في تبويب «اليوم» حدّد حالتك، اضغط «ابدأ الحصة»، علّم المجموعات ✓ واضغط «إنهاء». تُحسب الأوزان من الحد الأقصى التدريبي.', '<b>العقلة والمتوازي:</b> أدخل أقصى عدد تكرارات — يُبنى البرنامج تلقائيًا. في نهاية الكتلة اختبار ويُعاد حساب البرنامج.', '<b>زر i</b> بجانب التمرين — رسم متحرك للحركة وأهم نصائح التقنية.', 'قبل تغيير الهاتف: «المزيد» ← «تصدير نسخة احتياطية».'],
+      barUse: ['غيّر اللغة بزر الكرة الأرضية في الأعلى.', 'اختر العقلة أو المتوازي وأدخل أقصى عدد تكرارات — يُبنى البرنامج تلقائيًا.', 'أثناء الحصة أدخل تكراراتك الفعلية وعلّم ✓. في نهاية الكتلة اختبار ويُعاد حساب البرنامج.', '<b>زر i</b> بجانب التمرين — رسم متحرك للحركة وأهم نصائح التقنية.', 'قبل تغيير الهاتف: «المزيد» ← «تصدير نسخة احتياطية».'],
       upd: 'تصل التحديثات تلقائيًا: افتح التطبيق مع الإنترنت، أغلقه وافتحه مجددًا.',
       safe: 'هذه ليست نصيحة طبية. إذا كان لديك ألم أو قيود صحية فاستشر طبيبًا أو أخصائي علاج طبيعي.'
     }
@@ -151,6 +183,7 @@
     $('name').textContent = name;
     $('icon').src = BAR ? 'icon-bar.svg' : 'icon-192.svg';
     document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
+    $('lang-code').textContent = lang.toUpperCase();
     $('content').innerHTML = `
       <h1>${t.h1}</h1>
       <p class="lead">${BAR ? t.barLead : t.lead}</p>
@@ -178,8 +211,19 @@
       toast(ok ? t.copied : t.copyFail);
     } catch (e) { toast(t.copyFail); }
   }
+  function menu(open, focusBtn) {
+    $('lang-menu').hidden = !open; $('lang-btn').setAttribute('aria-expanded', String(open));
+    if (open) { const c = $('lang-menu').querySelector('[aria-pressed="true"]'); if (c) c.focus(); } else if (focusBtn) $('lang-btn').focus();
+  }
+  document.addEventListener('keydown', e => {
+    if ($('lang-menu').hidden) return;
+    if (e.key === 'Escape') { menu(false, true); return; }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const l = [...$('lang-menu').querySelectorAll('button')], i = l.indexOf(document.activeElement); l[(i + (e.key === 'ArrowDown' ? 1 : l.length - 1)) % l.length].focus(); }
+  });
   document.addEventListener('click', e => {
-    const b = e.target.closest('[data-lang]'); if (b) { lang = b.dataset.lang; render(); return; }
+    if (e.target.closest('#lang-btn')) { menu($('lang-menu').hidden); return; }
+    const b = e.target.closest('[data-lang]'); if (b) { lang = b.dataset.lang; menu(false, true); render(); return; }
+    if (!$('lang-menu').hidden && !e.target.closest('#lang-pick')) menu(false);
     if (e.target.closest('#copy')) copy();
   });
   render();

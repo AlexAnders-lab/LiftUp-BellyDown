@@ -268,7 +268,7 @@ if (Number(ver) >= 10.3) {
   const s3 = tr.plannedSets('squat', 3).map(x => x.reps).join('/');
   ok(s3 === '5/3/1', '3-я неделя 5/3/1: 5/3/1+, а не 5/5/5+: ' + s3);
   ok(tr.plannedSets('squat', 3)[2].amrap, '3-я неделя: последний подход «+»');
-  ok(d.getElementById('kicker').textContent === 'TrainingTracker · 5/3/1' && d.title === 'TrainingTracker · 5/3/1', 'шапка: TrainingTracker · 5/3/1');
+  ok(d.getElementById('kicker').textContent === 'LiftUp BellyDown · 5/3/1' && d.title === 'LiftUp BellyDown · 5/3/1', 'шапка: LiftUp BellyDown · 5/3/1');
   // оговорка перед первой тренировкой
   ok(!!d.querySelector('.disclaimer-card'), 'на «Сегодня» есть оговорка перед первой тренировкой');
   click(w, d.querySelector('[data-action="disc-ok"]'));
@@ -303,7 +303,7 @@ if (Number(ver) >= 10.3) {
   ok(tr.state.scheme === '5x5' && p.length === 5 && p.every(x => x.reps === 5 && !x.amrap), '5×5: пять подходов по 5');
   ok(Math.abs(p[0].load - tm * 0.8) <= 2.5, `5×5, неделя 1: ≈80% TM (${p[0].load} от ${tm})`);
   ok($$(d, '[data-panel="plan"] thead th').length === 6, 'таблица плана: 5 колонок подходов');
-  ok(d.getElementById('kicker').textContent === 'TrainingTracker · 5×5', 'шапка: TrainingTracker · 5×5');
+  ok(d.getElementById('kicker').textContent === 'LiftUp BellyDown · 5×5', 'шапка: LiftUp BellyDown · 5×5');
   ok(!/Силовой контур|Strength Circuit|מעגל כוח|دائرة القوة/.test(html + i18n + readFileSync(join(root, 'install.html'), 'utf8') + readFileSync(join(root, 'manifest.webmanifest'), 'utf8')), 'старое название нигде не осталось');
   click(w, d.querySelector('[data-action="scheme"][data-id="3x3"]'));
   p = tr.plannedSets('squat', 3);
@@ -468,6 +468,120 @@ if (Number(ver) >= 10.3) {
   ok(!b.d.querySelector('.prefs-card'), '«Турник»: в «Ещё» нет настроек имени и разминки');
   ok(b.errors.length === 0, '«Турник» v10.4: нет ошибок JS: ' + b.errors.join(' | '));
   b.w.close();
+}
+
+// ---------- 12. v10.5: украинский язык и кнопка-глобус ----------
+console.log('12. v10.5: украинский и глобус');
+{
+  const RU_ONLY = /[ыЫэЭъЪёЁ]/; // этих букв нет в украинском
+  const { w, d, errors } = boot();
+  const tr = w.__tracker, c = s => click(w, d.querySelector(s));
+  const btn = d.getElementById('lang-btn'), menu = d.getElementById('lang-menu');
+  ok(btn && menu && menu.hidden && btn.getAttribute('aria-expanded') === 'false', 'глобус есть, список языков закрыт');
+  ok($$(d, '#lang-menu [data-action="lang"]').map(b => b.dataset.lang).join(',') === 'ru,uk,en,he,ar', 'в списке 5 языков: ru, uk, en, he, ar');
+  ok(!d.querySelector('.lang-bar'), 'старого ряда кнопок RU · EN · HE · AR нет');
+  click(w, btn);
+  ok(!menu.hidden && btn.getAttribute('aria-expanded') === 'true', 'нажатие на глобус открывает список');
+  click(w, d.querySelector('main') || d.body);
+  ok(menu.hidden, 'нажатие мимо списка закрывает его');
+  click(w, btn); d.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  ok(menu.hidden, 'Escape закрывает список');
+  click(w, btn); c('[data-action="lang"][data-lang="uk"]');
+  ok(tr.state.lang === 'uk' && d.documentElement.lang === 'uk' && d.documentElement.dir === 'ltr' && menu.hidden, 'выбор украинского: язык uk, слева направо, список закрылся');
+  ok(d.getElementById('lang-code').textContent === 'UK', 'на глобусе код текущего языка');
+  ok(d.querySelector('#lang-menu [data-lang="uk"]').getAttribute('aria-pressed') === 'true', 'украинский отмечен в списке');
+  for (const tab of $$(d, '.tabbar [data-tab]')) {
+    click(w, tab);
+    const txt = visiblePanel(d).textContent;
+    ok(!RU_ONLY.test(txt), `uk: вкладка ${tab.dataset.tab} без русских букв: ${(txt.match(/\S*[ыЫэЭъЪёЁ]\S*/g) || []).slice(0, 5).join(' ')}`);
+  }
+  ok(d.querySelector('.tabbar [data-tab="today"] span').textContent === 'Сьогодні', 'uk: вкладка «Сьогодні»');
+  // все справочники и сценарии на украинском
+  tr.MISS.length = 0;
+  tr.state.disclaimerAt = 0; tr.state.nameAsked = false;
+  for (const k of ['shoulder', 'back', 'knee', 'elbow', 'wrist']) { c('[data-tab="today"]'); c('[data-action="r-open"]'); c(`[data-action="r-pain-area"][data-id="${k}"]`); }
+  for (const sch of ['5x5', '3x3', '531']) { c('[data-tab="plan"]'); c(`[data-action="scheme"][data-id="${sch}"]`); }
+  c('[data-tab="more"]'); tr.blockProgression(4);
+  tr.state.readiness.pain = { shoulder: 0, back: 0, knee: 0, elbow: 0, wrist: 0 };
+  for (const k of tr.I18N_KEYS) tr.T(k);
+  for (const id of Object.keys(tr.TECH || {})) { tr.openTech(id); tr.closeTech(); }
+  tr.openFlow({ kind: 'warm', list: Object.keys(tr.WARM_MOVES), i: 0, left: 0, run: false, round: 1, skipped: ['knee'] });
+  for (let i = 0; i < 7; i++) c('[data-action="wf-next"]');
+  for (const lv of ['light', 'mid', 'deep']) { tr.openFlow({ kind: 'summary', sum: { kg: 1200, sets: 3, minutes: 4, week: 2, workout: 'B', done: 1, total: 3, prs: [{ id: 'squat', load: 100, reps: 6 }], weekClosed: 0 } }); c(`[data-action="wf-level"][data-id="${lv}"]`); c('[data-action="wf-stretch"]'); for (let i = 0; i < 13; i++) c('[data-action="wf-next"]'); }
+  doWorkout(w, d);
+  const fb = d.getElementById('flow-body');
+  ok(fb && /Чудова робота/.test(fb.textContent) && !RU_ONLY.test(fb.textContent), 'uk: итог тренировки по-украински');
+  tr.closeFlow();
+  const miss = [...new Set(tr.MISS)];
+  ok(miss.length === 0, `uk: всё переведено: ${miss.slice(0, 10).join(' | ')}`);
+  ok(!d.body.innerHTML.includes('Кнопки RU · EN · HE · AR'), 'подсказка о языке говорит о глобусе');
+  // переключение обратно и RTL
+  click(w, btn); c('[data-action="lang"][data-lang="ar"]');
+  ok(d.documentElement.dir === 'rtl' && d.getElementById('lang-code').textContent === 'AR', 'арабский: справа налево, на глобусе AR');
+  ok(errors.length === 0, 'v10.5: нет ошибок JS: ' + errors.join(' | '));
+  w.close();
+  // ссылка ?lang=uk для нового пользователя
+  const u = boot('?lang=uk');
+  ok(u.w.__tracker.state.lang === 'uk' && u.d.documentElement.lang === 'uk', 'ссылка ?lang=uk открывает украинский');
+  u.w.close();
+  // «Турник» на украинском
+  const b = boot('?app=bar&lang=uk');
+  for (const tab of $$(b.d, '.tabbar [data-tab]')) { click(b.w, tab); ok(!RU_ONLY.test(visiblePanel(b.d).textContent), `«Турнік» uk: вкладка ${tab.dataset.tab} без русских букв`); }
+  ok(b.errors.length === 0, '«Турник» uk: нет ошибок JS: ' + b.errors.join(' | '));
+  b.w.close();
+  // страница установки
+  const ih = readFileSync(join(root, 'install.html'), 'utf8');
+  const vc = new VirtualConsole(); const ierr = []; vc.on('jsdomError', e => ierr.push(String(e)));
+  const idom = new JSDOM(ih, { url: 'https://example.test/training-tracker/install.html', runScripts: 'dangerously', virtualConsole: vc, beforeParse(w) { w.history.replaceState = () => {}; } });
+  const iw = idom.window, idoc = iw.document;
+  ok(idoc.getElementById('lang-menu').hidden, 'установка: список языков закрыт');
+  click(iw, idoc.getElementById('lang-btn'));
+  ok(!idoc.getElementById('lang-menu').hidden, 'установка: глобус открывает список');
+  click(iw, idoc.querySelector('[data-lang="uk"]'));
+  ok(idoc.documentElement.lang === 'uk' && /Трекер силових тренувань/.test(idoc.querySelector('h1').textContent) && idoc.getElementById('lang-menu').hidden, 'установка: украинский текст, список закрылся');
+  ok(!RU_ONLY.test(idoc.getElementById('content').textContent), 'установка uk: без русских букв');
+  ok(ierr.length === 0, 'установка: нет ошибок JS: ' + ierr.join(' | '));
+  iw.close();
+}
+
+// 13. v10.6: новое имя LiftUp BellyDown и карта нагрузки на мышцы в листе техники
+{
+  console.log('13. v10.6: LiftUp BellyDown и карта мышц');
+  for (const f of ['index.html', 'install.html', 'manifest.webmanifest', 'sw.js', 'i18n.js']) ok(!readFileSync(join(root, f), 'utf8').includes('TrainingTracker'), `${f}: старого имени TrainingTracker нет`);
+  const man = JSON.parse(readFileSync(join(root, 'manifest.webmanifest'), 'utf8'));
+  ok(man.name === 'LiftUp BellyDown' && man.short_name === 'LiftUp', 'манифест: имя LiftUp BellyDown, короткое LiftUp');
+  const { w, d, errors } = boot();
+  const tr = w.__tracker;
+  click(w, d.getElementById('lang-btn')); click(w, d.querySelector('[data-action="lang"][data-lang="ru"]'));
+  ok(d.getElementById('kicker').textContent.startsWith('LiftUp BellyDown · ') && d.title.startsWith('LiftUp BellyDown · '), 'шапка и заголовок окна: LiftUp BellyDown');
+  const ids = [...Object.keys(tr.TECH), 'pause_squat', 'box_squat', 'pause_bench', 'pause_dl', 'deficit_dl', 'bbb_squat', 'fsl_bench', 'bbb_deadlift', 'fsl_press'];
+  const LV = { 4: '#ff453a', 3: '#ff9f0a', 2: '#32d74b', 1: '#0a84ff' };
+  for (const id of ids) {
+    tr.openTech(id);
+    const box = d.getElementById('mus-box'), svg = box && box.querySelector('svg');
+    const mid = tr.musFor(id), load = tr.MUS_LOAD[mid] || {};
+    ok(svg && svg.getAttribute('role') === 'img' && /Карта нагрузки на мышцы/.test(svg.getAttribute('aria-label')), `${id}: карта мышц в листе техники`);
+    const paths = svg ? [...svg.querySelectorAll('path[data-m]')] : [];
+    ok(paths.length > 40 && paths.every(p => +p.dataset.l === (load[p.dataset.m] || 0) && (load[p.dataset.m] ? p.getAttribute('fill') === LV[load[p.dataset.m]] : true)), `${id}: цвет каждой мышцы совпадает с её нагрузкой`);
+    const rows = [...d.querySelectorAll('.mus-legend li')];
+    ok(rows.length >= 2 && rows[0].dataset.level === '4', `${id}: список мышц начинается с главной нагрузки`);
+    ok(Object.keys(load).every(m => d.querySelector('.mus-legend').textContent.includes(tr.MUS_NAMES[m])), `${id}: все нагруженные мышцы названы текстом`);
+    tr.closeTech();
+  }
+  ok(tr.musFor('pause_squat') === 'squat' && tr.musFor('fsl_press') === 'press', 'паузный присед и FSL: карта как у основного движения');
+  for (const lang of ['uk', 'en', 'he', 'ar']) {
+    click(w, d.getElementById('lang-btn')); click(w, d.querySelector(`[data-action="lang"][data-lang="${lang}"]`));
+    tr.MISS.length = 0;
+    for (const id of ids) { tr.openTech(id); tr.closeTech(); }
+    const miss = [...new Set(tr.MISS)];
+    ok(miss.length === 0, `${lang}: карта мышц переведена полностью: ` + miss.join(' | '));
+    tr.openTech('deadlift');
+    ok(!/[а-яА-ЯёЁ]/.test(d.querySelector('.mus-legend').textContent) || lang === 'uk', `${lang}: подписи мышц без русского текста`);
+    if (lang === 'uk') ok(!/[ыЫэЭъЪёЁ]/.test(d.getElementById('sheet-body').textContent), 'uk: лист техники без русских букв');
+    tr.closeTech();
+  }
+  ok(errors.length === 0, 'v10.6: нет ошибок JS: ' + errors.join(' | '));
+  w.close();
 }
 
 console.log(`\n${passes} проверок прошло, ${failures} не прошло`);
