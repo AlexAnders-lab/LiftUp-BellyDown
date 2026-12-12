@@ -598,5 +598,121 @@ console.log('12. v10.5: украинский и глобус');
   ok(man.name === 'LiftUp-BellyDown' && man.short_name === 'LiftUp', 'манифест: имя LiftUp-BellyDown, короткое LiftUp');
 }
 
+// 15. v10.8: мини-плеер YouTube «Окошко» и «не гасить экран»
+{
+  console.log('15. v10.8: мини-плеер «Окошко»');
+  const { w, d, errors } = boot();
+  const tr = w.__tracker;
+  const tick = () => new Promise(r => setTimeout(r, 0));
+  click(w, d.getElementById('lang-btn')); click(w, d.querySelector('[data-action="lang"][data-lang="ru"]'));
+  // ссылки
+  const P = u => tr.ytParse(u);
+  ok(P('https://music.youtube.com/watch?v=dQw4w9WgXcQ&list=RDAMVMdQw4w9WgXcQ')?.list === 'RDAMVMdQw4w9WgXcQ', 'YouTube Music: трек с плейлистом');
+  ok(P('https://youtu.be/dQw4w9WgXcQ?si=abc')?.v === 'dQw4w9WgXcQ', 'youtu.be: короткая ссылка');
+  ok(P('https://www.youtube.com/playlist?list=PL1234567890abc')?.v === '' , 'плейлист без трека');
+  ok(P('https://m.youtube.com/shorts/dQw4w9WgXcQ')?.v === 'dQw4w9WgXcQ', 'shorts и m.youtube.com');
+  ok(!P('https://evil.com/watch?v=dQw4w9WgXcQ') && !P('https://youtube.com.evil.com/watch?v=dQw4w9WgXcQ') && !P('javascript:alert(1)') && !P('https://www.youtube.com/watch?v=short') && !P(''), 'чужие адреса и мусор отклоняются');
+  // кнопка ♪ и лист
+  const mb = d.getElementById('music-btn');
+  ok(mb && mb.closest('.top-tools') && mb.closest('.top-tools').contains(d.getElementById('lang-pick')), 'кнопка ♪ в шапке рядом с глобусом');
+  click(w, mb);
+  ok(!d.getElementById('mp-sheet').hidden, 'кнопка ♪ открывает окно «Музыка»');
+  ok(d.getElementById('mp-wake').checked, 'по умолчанию экран не гаснет');
+  d.getElementById('mp-url').value = 'https://evil.com/x';
+  d.getElementById('mp-form').dispatchEvent(new w.Event('submit', { cancelable: true, bubbles: true }));
+  ok(!d.getElementById('mp-sheet').hidden && /не похоже/.test(d.getElementById('mp-msg').textContent), 'чужая ссылка: ошибка, окно не закрывается');
+  // заглушка YouTube IFrame API
+  const calls = [];
+  w.YT = { Player: class { constructor(id, o) { this.id = id; this.o = o; calls.push(this); this.log = []; setTimeout(() => o.events.onReady({ target: this }), 0); }
+    playVideo() { this.log.push('play'); } pauseVideo() { this.log.push('pause'); } nextVideo() { this.log.push('next'); } destroy() { this.log.push('destroy'); } } };
+  const wl = { req: 0, rel: 0 };
+  Object.defineProperty(w.navigator, 'wakeLock', { configurable: true, value: { request: async () => { wl.req++; return { release: async () => { wl.rel++; }, addEventListener() {} }; } } });
+  d.getElementById('mp-url').value = 'https://music.youtube.com/watch?v=dQw4w9WgXcQ&list=RDAMVMdQw4w9WgXcQ';
+  d.getElementById('mp-form').dispatchEvent(new w.Event('submit', { cancelable: true, bubbles: true }));
+  await tick(); await tick();
+  const pl = calls[0];
+  ok(d.getElementById('mp-sheet').hidden && !d.getElementById('mp').hidden, '«Играть»: окно закрылось, окошко плеера на экране');
+  ok(pl && pl.o.host === 'https://www.youtube-nocookie.com' && pl.o.width === 200 && pl.o.height === 200, 'плеер youtube-nocookie, 200×200 (минимум по правилам YouTube)');
+  ok(pl && pl.o.playerVars.playsinline === 1 && pl.o.playerVars.list === 'RDAMVMdQw4w9WgXcQ' && pl.o.playerVars.listType === 'playlist' && pl.o.playerVars.origin === 'https://example.test' && pl.o.videoId === 'dQw4w9WgXcQ', 'playsinline, плейлист, origin и трек переданы');
+  ok(pl && pl.log.includes('play'), 'музыка стартует сама');
+  ok(tr.state.music.url.includes('dQw4w9WgXcQ') && JSON.parse(w.localStorage.getItem('silovoy-kontur-v5')).music.url.includes('dQw4w9WgXcQ'), 'ссылка сохранена на телефоне');
+  ok(mb.classList.contains('on'), 'на кнопке ♪ зелёная точка, пока плеер открыт');
+  ok(wl.req === 1 && tr.wakeLock, 'открытый плеер держит экран включённым');
+  // свернуть = пауза
+  click(w, d.querySelector('[data-action="mp-min"]'));
+  ok(pl.log.at(-1) === 'pause' && d.getElementById('mp').hidden && !d.getElementById('mp-bub').hidden, '«−»: пауза и круглая кнопка ♪');
+  await tick();
+  ok(!tr.wakeLock && wl.rel === 1, 'свёрнутый плеер без тренировки отпускает экран');
+  click(w, d.getElementById('mp-bub'));
+  ok(pl.log.at(-1) === 'play' && !d.getElementById('mp').hidden && d.getElementById('mp-bub').hidden, 'круглая кнопка продолжает музыку');
+  await tick();
+  // угол
+  const c0 = tr.state.music.corner;
+  click(w, d.querySelector('[data-action="mp-move"]'));
+  ok(tr.state.music.corner !== c0 && d.getElementById('mp').dataset.c === tr.state.music.corner, '⇄ переставляет окошко в другой угол и запоминает');
+  ok(/\.mp \{[^}]*width: 200px/.test(html) && /\.mp-frame \{ width: 200px; height: 200px/.test(html), 'CSS: окошко 200×200');
+  // запрет встраивания
+  pl.o.events.onError({ data: 150 });
+  ok(pl.log.at(-1) === 'next' && /следующий/.test(d.getElementById('toast-text').textContent), 'трек запрещён к встраиванию: переход к следующему');
+  // уход из приложения = пауза
+  Object.defineProperty(d, 'hidden', { configurable: true, get: () => true });
+  d.dispatchEvent(new w.Event('visibilitychange'));
+  ok(pl.log.at(-1) === 'pause', 'трекер свёрнут: музыка на паузе (в фоне не играет)');
+  Object.defineProperty(d, 'hidden', { configurable: true, get: () => false });
+  d.dispatchEvent(new w.Event('visibilitychange'));
+  await tick();
+  // закрыть
+  click(w, d.querySelector('[data-action="mp-close"]'));
+  await tick();
+  ok(pl.log.at(-1) === 'destroy' && d.getElementById('mp').hidden && d.getElementById('mp-bub').hidden && !mb.classList.contains('on'), '× закрывает плеер');
+  // тренировка держит экран
+  const r0 = wl.req, l0 = wl.rel;
+  click(w, d.querySelector('[data-tab="today"]'));
+  click(w, d.querySelector('[data-action="r-done"]'));
+  click(w, d.querySelector('[data-action="start"]'));
+  await tick();
+  ok(wl.req === r0 + 1, 'тренировка началась: экран не гаснет');
+  click(w, d.querySelector('[data-tab="more"]'));
+  const sw2 = d.querySelector('main [data-action="mp-wake"]');
+  ok(sw2 && sw2.checked, 'в «Ещё» есть переключатель «Не гасить экран»');
+  sw2.checked = false; sw2.dispatchEvent(new w.Event('change', { bubbles: true }));
+  await tick();
+  ok(tr.state.music.wake === false && wl.rel === l0 + 1, 'переключатель выключен: экран отпущен');
+  sw2.checked = true; sw2.dispatchEvent(new w.Event('change', { bubbles: true }));
+  await tick();
+  click(w, d.querySelector('[data-tab="today"]'));
+  markAll(w, d);
+  click(w, d.querySelector('[data-action="finish"]'));
+  await tick();
+  ok(!tr.wakeLock, 'тренировка завершена: экран отпущен');
+  // помощь
+  click(w, d.querySelector('[data-tab="more"]'));
+  const help = [...d.querySelectorAll('details.info')].find(x => /Музыка на тренировке/.test(x.querySelector('summary').textContent));
+  ok(help && /YouTube Music/.test(help.textContent) && /Spotify/.test(help.textContent) && /iOS 18\.4/.test(help.textContent) && /Обновление ПО/.test(help.textContent), 'помощь: YouTube Music, Spotify, iOS 18.4 и где обновить');
+  // переводы
+  for (const lang of ['uk', 'en', 'he', 'ar']) {
+    click(w, d.getElementById('lang-btn')); click(w, d.querySelector(`[data-action="lang"][data-lang="${lang}"]`));
+    tr.MISS.clear();
+    click(w, d.querySelector('[data-tab="more"]'));
+    click(w, d.getElementById('music-btn'));
+    d.getElementById('mp-url').value = 'x'; d.getElementById('mp-url').dispatchEvent(new w.Event('input'));
+    d.getElementById('mp-url').value = ''; d.getElementById('mp-url').dispatchEvent(new w.Event('input'));
+    for (const k of ['Плейлист', 'Трек', 'Плеер YouTube не загрузился. Нужен интернет.', 'Этот трек нельзя играть вне YouTube — включаю следующий', 'Этот трек нельзя встроить: владелец запретил. Попробуй другой.', 'Плеер YouTube не смог открыть ссылку. Попробуй другую.']) tr.T(k);
+    click(w, d.querySelector('[data-action="mp-cancel"]'));
+    const miss = [...tr.MISS];
+    ok(miss.length === 0, `${lang}: плеер и помощь переведены: ` + miss.join(' | '));
+    const sh = d.getElementById('mp-sheet').textContent + d.getElementById('music-btn').getAttribute('aria-label');
+    ok(lang === 'uk' || !/[а-яА-ЯёЁ]/.test(sh), `${lang}: окно «Музыка» без русского текста`);
+  }
+  // миграция
+  const bad = boot('', { ['silovoy-kontur-v5']: JSON.stringify({ music: { url: 'https://evil.com/x', corner: 'zz', wake: 'no' } }) });
+  const m = bad.w.__tracker.state.music;
+  ok(m.url === '' && m.corner === 'br' && m.wake === true, 'испорченные настройки плеера чинятся при загрузке');
+  ok(bad.errors.length === 0, 'миграция без ошибок JS: ' + bad.errors.join(' | '));
+  bad.w.close();
+  ok(errors.length === 0, 'v10.8: нет ошибок JS: ' + errors.join(' | '));
+  w.close();
+}
+
 console.log(`\n${passes} проверок прошло, ${failures} не прошло`);
 process.exit(failures ? 1 : 0);
