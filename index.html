@@ -11,7 +11,7 @@
   <meta name="description" content="Личный трекер силовой программы 5/3/1 на 12 недель">
   <link rel="manifest" href="manifest.webmanifest" id="manifest-link">
   <link rel="icon" href="icon-192.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="icon-192.svg" id="touch-icon">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" id="touch-icon">
   <title>LiftUp BellyDown · 5/3/1</title>
   <style>
     /* ---------- Тема: светлая/тёмная по настройке системы ---------- */
@@ -721,7 +721,7 @@
   const BAR_ONLY = new URLSearchParams(location.search).get('app') === 'bar';
   if (BAR_ONLY) {
     $id('manifest-link').href = 'bar.webmanifest';
-    $id('touch-icon').href = 'icon-bar.svg';
+    $id('touch-icon').href = 'icons/apple-touch-icon-bar.png';
     document.querySelectorAll('[data-tab="today"], [data-tab="plan"]').forEach(b => b.remove());
     document.documentElement.classList.add('bar-only');
   } else {
@@ -2623,6 +2623,7 @@
         <button class="btn block" data-action="import">${T('Импорт из файла')}</button>
         <p class="xs muted">${num(state.ui.lastBackup) ? T('Последняя копия: {0}.', [fmtDate(state.ui.lastBackup)]) : T('Копию ещё не делали.')} ${T('Раз в месяц приложение напомнит о копии.')}</p>
         <p class="xs muted">${T('Импорт принимает файлы версий 2–9.')}</p>
+        <a class="btn block" href="privacy.html?lang=${LANG}" target="_blank" rel="noopener">${T('Политика конфиденциальности')}</a>
       </article>
       <article class="card"><h3>${T('Таймеры отдыха')}</h3>
         <label class="switch"><span>${T('Запускать таймер, когда отмечаю подход ✓')}</span><input type="checkbox" data-action="t-on" ${state.timers.on ? 'checked' : ''}></label>
