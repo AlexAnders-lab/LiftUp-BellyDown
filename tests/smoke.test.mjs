@@ -177,7 +177,9 @@ const ver = (html.match(/APP_VERSION = '([\d.]+)'/) || [])[1];
 console.log('7. версия ' + ver);
 const sw = readFileSync(join(root, 'sw.js'), 'utf8');
 const major = String(ver).split('.')[0];
-const vTag = Number(ver) >= 10.1 ? ver : major;
+// Сравнение версий по частям: 10.10 новее 10.9 (Number('10.10') дал бы 10.1).
+const vge = min => { const a = String(ver).split('.').map(Number), b = String(min).split('.').map(Number); for (let i = 0; i < Math.max(a.length, b.length); i++) { const x = a[i] || 0, y = b[i] || 0; if (x !== y) return x > y; } return true; };
+const vTag = vge('10.1') ? ver : major;
 ok(sw.includes(`liftup-bellydown-v${vTag}'`), 'sw.js: CACHE_NAME совпадает с версией ' + vTag);
 for (const f of ['index.html', 'install.html', 'sw.js', 'manifest.webmanifest', 'bar.webmanifest']) ok(!readFileSync(join(root, f), 'utf8').includes('training-tracker'), `${f}: старого имени репозитория training-tracker нет`);
 ok(sw.includes(`i18n.js?v=${vTag}'`) && html.includes(`i18n.js?v=${vTag}"`), 'i18n.js?v= совпадает в index.html и sw.js');
@@ -208,7 +210,7 @@ if (Number(major) >= 10) {
   w.close();
 }
 
-if (Number(ver) >= 10.1) {
+if (vge('10.1')) {
   console.log('8. v10.1: как в макете');
   const { w, d, errors } = boot();
   click(w, d.querySelector('[data-action="lang"][data-lang="ru"]'));
@@ -238,7 +240,7 @@ if (Number(ver) >= 10.1) {
   b.w.close();
 }
 
-if (Number(ver) >= 10.2) {
+if (vge('10.2')) {
   console.log('9. v10.2: «Рельеф» и номер версии в подвале');
   const { w, d, errors } = boot();
   click(w, d.querySelector('[data-action="lang"][data-lang="ru"]'));
@@ -260,7 +262,7 @@ if (Number(ver) >= 10.2) {
   b.w.close();
 }
 
-if (Number(ver) >= 10.3) {
+if (vge('10.3')) {
   console.log('10. v10.3: боль по зонам, схемы 5/3/1 · 5×5 · 3×3, о программе и ответственность');
   const { w, d, errors } = boot();
   const tr = w.__tracker;
