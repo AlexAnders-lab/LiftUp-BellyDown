@@ -12,7 +12,7 @@
   <link rel="manifest" href="manifest.webmanifest" id="manifest-link">
   <link rel="icon" href="icon-192.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon-192.svg" id="touch-icon">
-  <title>LiftUp BellyDown · 5/3/1</title>
+  <title>LiftUp-BellyDown · 5/3/1</title>
   <style>
     /* ---------- Тема: светлая/тёмная по настройке системы ---------- */
     /* v10 «Плита»: тёплый серый фон, белые карточки, графит для кнопок, синий для акцентов.
@@ -609,7 +609,7 @@
 <body>
 <div class="app">
   <header class="top">
-    <div class="top-row"><div class="kicker" id="kicker">LiftUp BellyDown · 5/3/1</div>
+    <div class="top-row"><div class="kicker" id="kicker">LiftUp-BellyDown · 5/3/1</div>
       <div class="lang-pick" id="lang-pick">
         <button type="button" class="globe-btn" id="lang-btn" data-action="lang-menu" aria-haspopup="true" aria-expanded="false" aria-controls="lang-menu" aria-label="Language · Мова · Язык · שפה · اللغة"><svg class="globe" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2"/><ellipse cx="12" cy="12" rx="4.2" ry="9.2"/><path d="M3 12h18M4.6 7.2h14.8M4.6 16.8h14.8"/></svg><span id="lang-code">RU</span></button>
         <div class="lang-menu" id="lang-menu" role="group" aria-label="Language · Мова · Язык · שפה · اللغة" hidden>
@@ -656,7 +656,7 @@
 <div class="sheet-wrap" id="flow" hidden><div class="sheet flow" role="dialog" aria-modal="true" aria-labelledby="flow-title" id="flow-body"></div></div>
 <div class="sheet-wrap" id="sheet" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" id="sheet-body"></div></div>
 
-<script src="i18n.js?v=10.6"></script>
+<script src="i18n.js?v=10.7"></script>
 <script>
 (() => {
   'use strict';
@@ -1016,7 +1016,7 @@
     formUrl: '',
     fields: { rating: '', minus: '', add: '', remove: '', meta: '' },
   };
-  const APP_VERSION = '10.6';
+  const APP_VERSION = '10.7';
 
   // Справочники → живые переводы
   loc(EX, ['name']); loc(DAYS, ['title', 'place', 'sub', 'short']); locMap(LEVELS); locMap(SRC);
@@ -1943,7 +1943,7 @@
     const st = cycleStats(state);
     const wave = waveOf(state.week);
     $('footer').textContent = T('Версия {0} · неделя засчитывается после A и B, C — бонус · данные только на этом устройстве', [APP_VERSION]);
-    $('kicker').textContent = `LiftUp BellyDown · ${SCHEMES[schemeId()].name}`;
+    $('kicker').textContent = `LiftUp-BellyDown · ${SCHEMES[schemeId()].name}`;
     document.title = $('kicker').textContent;
     $('title').innerHTML = `<span class="wk-big">${state.week}</span><span>${T('неделя из {0}', [TOTAL_WEEKS])}</span>`;
     $('title').setAttribute('aria-label', T('Неделя {0} из {1}', [state.week, TOTAL_WEEKS]));
@@ -2502,7 +2502,7 @@
   /* ---------- Ещё: הדרכה · הסבר · отзыв · данные ---------- */
   function feedbackText() {
     const f = state.ui.fb;
-    return `${T('Отзыв · {0} {1}\nОценка: {2}\nНедостатки / что мешает: {3}\nЧто добавить: {4}\nЧто убрать: {5}\nУстройство: {6}{7}', [BAR_ONLY ? T('Турник и брусья') : 'LiftUp BellyDown', APP_VERSION, f.rating ? f.rating + '/5' : '—', f.minus || '—', f.add || '—', f.remove || '—', navigator.userAgent.includes('iPhone') ? 'iPhone' : /Android/.test(navigator.userAgent) ? 'Android' : T('другое'), isStandalone() ? T(' · установлено') : T(' · в браузере')])}`;
+    return `${T('Отзыв · {0} {1}\nОценка: {2}\nНедостатки / что мешает: {3}\nЧто добавить: {4}\nЧто убрать: {5}\nУстройство: {6}{7}', [BAR_ONLY ? T('Турник и брусья') : 'LiftUp-BellyDown', APP_VERSION, f.rating ? f.rating + '/5' : '—', f.minus || '—', f.add || '—', f.remove || '—', navigator.userAgent.includes('iPhone') ? 'iPhone' : /Android/.test(navigator.userAgent) ? 'Android' : T('другое'), isStandalone() ? T(' · установлено') : T(' · в браузере')])}`;
   }
   const isStandalone = () => (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
   function sendFeedback() {
@@ -2529,7 +2529,7 @@
   async function copyShare() {
     const url = shareUrl();
     try {
-      if (navigator.share && /Android|iPhone|iPad/i.test(navigator.userAgent)) { await navigator.share({ title: 'LiftUp BellyDown', url }); return; }
+      if (navigator.share && /Android|iPhone|iPad/i.test(navigator.userAgent)) { await navigator.share({ title: 'LiftUp-BellyDown', url }); return; }
       await navigator.clipboard.writeText(url); toast(T('Ссылка скопирована'));
     } catch (e) { if (e && e.name === 'AbortError') return; window.prompt(T('Скопируй ссылку:'), url); }
   }
@@ -2967,7 +2967,7 @@
     const h = document.documentElement;
     if (h.lang !== LANG) h.lang = LANG;
     h.dir = LANGS[LANG].dir;
-    document.title = BAR_ONLY ? T('Турник и брусья') : `LiftUp BellyDown · ${SCHEMES[schemeId()].name}`;
+    document.title = BAR_ONLY ? T('Турник и брусья') : `LiftUp-BellyDown · ${SCHEMES[schemeId()].name}`;
     document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = T(el.dataset.i18n); });
     document.querySelectorAll('[data-i18n-aria]').forEach(el => el.setAttribute('aria-label', T(el.dataset.i18nAria)));
     document.querySelectorAll('[data-action="lang"]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === LANG)));

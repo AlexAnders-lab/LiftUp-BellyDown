@@ -1,4 +1,4 @@
-// LiftUp BellyDown · переводы UK / EN / HE / AR (v10.6). Ключ — русская строка из index.html.
+// LiftUp-BellyDown · переводы UK / EN / HE / AR (v10.6). Ключ — русская строка из index.html.
 window.TRACKER_I18N = {
  "uk": {
   "Трапеции": "Трапеції",
