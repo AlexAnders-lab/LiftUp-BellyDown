@@ -7,7 +7,12 @@
   <meta name="theme-color" content="#d5d7d2" media="(prefers-color-scheme: dark)">
   <meta name="theme-color" content="#d5d7d2" media="(prefers-color-scheme: light)">
   <meta name="description" content="LiftUp-BellyDown: трекер 5/3/1, подтягиваний и брусьев. Как установить на iPhone и Android и как пользоваться.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="LiftUp-BellyDown" id="app-title">
+  <link rel="manifest" href="manifest.webmanifest" id="manifest-link">
   <link rel="icon" href="icon-192.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" id="touch-icon">
   <title>LiftUp-BellyDown · установка</title>
   <style>
     /* Страница «Поделиться»: что это, как установить, как пользоваться. Без внешних запросов. */
@@ -70,6 +75,14 @@
   'use strict';
   const q = new URLSearchParams(location.search);
   const BAR = q.get('app') === 'bar';
+  // Если эту страницу добавили на экран «Домой» и открыли оттуда — сразу открываем само приложение.
+  const STANDALONE = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+  if (STANDALONE) { location.replace('./' + (BAR ? '?app=bar' : '')); return; }
+  if (BAR) {
+    document.getElementById('manifest-link').href = 'bar.webmanifest';
+    document.getElementById('touch-icon').href = 'icons/apple-touch-icon-bar.png';
+    document.getElementById('app-title').content = 'Турник';
+  }
   const DIR = { ru: 'ltr', uk: 'ltr', en: 'ltr', he: 'rtl', ar: 'rtl' };
   function guess() {
     const l = (q.get('lang') || '').toLowerCase();
@@ -93,7 +106,7 @@
       free: 'Бесплатно, без регистрации и рекламы. Работает без интернета. Данные хранятся только в твоём телефоне.',
       open: 'Открыть приложение', copy: 'Скопировать ссылку', copied: 'Ссылка скопирована', copyFail: 'Скопируй ссылку из адресной строки',
       iosH: 'Установка на iPhone',
-      ios: ['Открой эту страницу в <b>Safari</b>.', 'Нажми «Открыть приложение».', 'Внизу нажми «Поделиться» <kbd>□↑</kbd>.', 'Выбери «На экран „Домой“» и нажми «Добавить».'],
+      ios: ['Открой эту страницу в <b>Safari</b> или <b>Chrome</b> (iOS 16.4 и новее).', 'Нажми «Открыть приложение».', 'Нажми «Поделиться» <kbd>□↑</kbd>: в Safari — внизу, в Chrome — справа в адресной строке.', 'Выбери «На экран „Домой“». Если есть переключатель «Открыть как веб-приложение» — оставь его включённым. Нажми «Добавить».'],
       andH: 'Установка на Android',
       and: ['Открой эту страницу в <b>Chrome</b>.', 'Нажми «Открыть приложение».', 'Нажми меню <kbd>⋮</kbd> → «Установить приложение» (или «Добавить на главный экран»).', 'Подтверди — на экране появится иконка.'],
       useH: 'Как пользоваться',
@@ -110,7 +123,7 @@
       free: 'Безкоштовно, без реєстрації й реклами. Працює без інтернету. Дані зберігаються лише у твоєму телефоні.',
       open: 'Відкрити застосунок', copy: 'Скопіювати посилання', copied: 'Посилання скопійовано', copyFail: 'Скопіюй посилання з адресного рядка',
       iosH: 'Встановлення на iPhone',
-      ios: ['Відкрий цю сторінку в <b>Safari</b>.', 'Натисни «Відкрити застосунок».', 'Унизу натисни «Поділитися» <kbd>□↑</kbd>.', 'Вибери «На екран „Додому“» і натисни «Додати».'],
+      ios: ['Відкрий цю сторінку в <b>Safari</b> або <b>Chrome</b> (iOS 16.4 і новіше).', 'Натисни «Відкрити застосунок».', 'Натисни «Поділитися» <kbd>□↑</kbd>: у Safari — унизу, у Chrome — праворуч в адресному рядку.', 'Вибери «На екран „Додому“». Якщо є перемикач «Відкрити як вебзастосунок» — залиш його увімкненим. Натисни «Додати».'],
       andH: 'Встановлення на Android',
       and: ['Відкрий цю сторінку в <b>Chrome</b>.', 'Натисни «Відкрити застосунок».', 'Натисни меню <kbd>⋮</kbd> → «Встановити застосунок» (або «Додати на головний екран»).', 'Підтверди — на екрані з’явиться іконка.'],
       useH: 'Як користуватися',
@@ -127,7 +140,7 @@
       free: 'Free, no sign-up and no ads. Works offline. Your data stays only on your phone.',
       open: 'Open the app', copy: 'Copy link', copied: 'Link copied', copyFail: 'Copy the link from the address bar',
       iosH: 'Install on iPhone',
-      ios: ['Open this page in <b>Safari</b>.', 'Tap “Open the app”.', 'Tap the Share button <kbd>□↑</kbd> at the bottom.', 'Choose “Add to Home Screen”, then tap “Add”.'],
+      ios: ['Open this page in <b>Safari</b> or <b>Chrome</b> (iOS 16.4 or later).', 'Tap “Open the app”.', 'Tap Share <kbd>□↑</kbd>: in Safari it is at the bottom, in Chrome on the right of the address bar.', 'Choose “Add to Home Screen”. If you see the “Open as Web App” switch, keep it on. Tap “Add”.'],
       andH: 'Install on Android',
       and: ['Open this page in <b>Chrome</b>.', 'Tap “Open the app”.', 'Tap the menu <kbd>⋮</kbd> → “Install app” (or “Add to Home screen”).', 'Confirm — the icon appears on your home screen.'],
       useH: 'How to use',
@@ -144,7 +157,7 @@
       free: 'חינם, בלי הרשמה ובלי פרסומות. עובד בלי אינטרנט. הנתונים נשמרים רק בטלפון שלך.',
       open: 'פתח את האפליקציה', copy: 'העתק קישור', copied: 'הקישור הועתק', copyFail: 'העתק את הקישור משורת הכתובת',
       iosH: 'התקנה באייפון',
-      ios: ['פתח את הדף הזה ב־<b>Safari</b>.', 'הקש „פתח את האפליקציה”.', 'למטה הקש על כפתור השיתוף <kbd>□↑</kbd>.', 'בחר „הוסף למסך הבית” והקש „הוסף”.'],
+      ios: ['פתח את הדף הזה ב־<b>Safari</b> או ב־<b>Chrome</b> (iOS 16.4 ומעלה).', 'הקש „פתח את האפליקציה”.', 'הקש על כפתור השיתוף <kbd>□↑</kbd>: ב־Safari הוא למטה, ב־Chrome מימין בשורת הכתובת.', 'בחר „הוסף למסך הבית”. אם מופיע המתג „פתח כאפליקציית אינטרנט” – השאר אותו פעיל. הקש „הוסף”.'],
       andH: 'התקנה באנדרואיד',
       and: ['פתח את הדף הזה ב־<b>Chrome</b>.', 'הקש „פתח את האפליקציה”.', 'הקש על התפריט <kbd>⋮</kbd> ← „התקנת אפליקציה” (או „הוספה למסך הבית”).', 'אשר — האייקון יופיע במסך הבית.'],
       useH: 'איך משתמשים',
@@ -161,7 +174,7 @@
       free: 'مجاني، دون تسجيل ودون إعلانات. يعمل دون إنترنت. تبقى بياناتك على هاتفك فقط.',
       open: 'افتح التطبيق', copy: 'نسخ الرابط', copied: 'نُسخ الرابط', copyFail: 'انسخ الرابط من شريط العنوان',
       iosH: 'التثبيت على iPhone',
-      ios: ['افتح هذه الصفحة في <b>Safari</b>.', 'اضغط «افتح التطبيق».', 'في الأسفل اضغط زر المشاركة <kbd>□↑</kbd>.', 'اختر «إضافة إلى الشاشة الرئيسية» ثم اضغط «إضافة».'],
+      ios: ['افتح هذه الصفحة في <b>Safari</b> أو <b>Chrome</b> (iOS 16.4 أو أحدث).', 'اضغط «افتح التطبيق».', 'اضغط زر المشاركة <kbd>□↑</kbd>: في Safari في الأسفل، وفي Chrome على يمين شريط العنوان.', 'اختر «إضافة إلى الشاشة الرئيسية». إذا ظهر مفتاح «فتح كتطبيق ويب» فأبقِه مفعّلًا. ثم اضغط «إضافة».'],
       andH: 'التثبيت على Android',
       and: ['افتح هذه الصفحة في <b>Chrome</b>.', 'اضغط «افتح التطبيق».', 'اضغط القائمة <kbd>⋮</kbd> ← «تثبيت التطبيق» (أو «إضافة إلى الشاشة الرئيسية»).', 'أكّد — ستظهر الأيقونة على الشاشة الرئيسية.'],
       useH: 'طريقة الاستخدام',

@@ -726,5 +726,36 @@ console.log('12. v10.5: украинский и глобус');
   bar.w.close();
 }
 
+// 17. v10.10: иконка PNG для iPhone, установка из Safari и Chrome
+{
+  console.log('17. v10.10: PNG-иконки и установка на iPhone');
+  const { existsSync } = await import('node:fs');
+  const png = f => { const b = readFileSync(join(root, f)); return { w: b.readUInt32BE(16), h: b.readUInt32BE(20), sig: b.subarray(1, 4).toString() }; };
+  for (const [f, n] of [['icons/apple-touch-icon.png', 180], ['icons/icon-192.png', 192], ['icons/icon-512.png', 512], ['icons/icon-maskable-192.png', 192], ['icons/icon-maskable-512.png', 512], ['play-store/icon-512.png', 512], ['icons/apple-touch-icon-bar.png', 180]]) {
+    ok(existsSync(join(root, f)), `${f}: файл есть`);
+    const p = png(f); ok(p.sig === 'PNG' && p.w === n && p.h === n, `${f}: PNG ${n}×${n}`);
+  }
+  ok(/<link rel="apple-touch-icon" href="icons\/apple-touch-icon\.png"/.test(html), 'приложение: иконка для iPhone — PNG, а не SVG');
+  const ih = readFileSync(join(root, 'install.html'), 'utf8');
+  ok(/<link rel="manifest" href="manifest\.webmanifest"/.test(ih), 'страница установки: есть манифест');
+  ok(/<link rel="apple-touch-icon" href="icons\/apple-touch-icon\.png"/.test(ih), 'страница установки: иконка PNG для iPhone');
+  ok(/<meta name="apple-mobile-web-app-capable" content="yes">/.test(ih), 'страница установки: открывается как приложение');
+  ok((ih.match(/ios: \[[^\n]*Chrome/g) || []).length === 5, 'инструкция для iPhone во всех 5 языках упоминает Chrome');
+  ok(/display-mode: standalone/.test(ih) && /location\.replace\('\.\/'/.test(ih), 'страница установки с экрана «Домой» открывает само приложение');
+  const man = JSON.parse(readFileSync(join(root, 'manifest.webmanifest'), 'utf8'));
+  ok(man.icons.some(i => i.type === 'image/png' && i.purpose === 'maskable'), 'манифест: есть maskable PNG для Android');
+  ok(sw.includes("'./icons/apple-touch-icon.png'") && sw.includes("'./privacy.html'"), 'service worker кэширует PNG-иконки и политику');
+  // standalone-запуск страницы установки перенаправляет в приложение
+  const vc2 = new VirtualConsole(); const errs = []; vc2.on('jsdomError', e => errs.push(String(e.message || e)));
+  let replaced = '';
+  const sdom = new JSDOM(ih.replace("location.replace('./'", "window.__go('./'"), { url: 'https://example.test/liftup-bellydown/install.html', runScripts: 'dangerously', virtualConsole: vc2, beforeParse(w) {
+    Object.defineProperty(w.navigator, 'standalone', { get: () => true });
+    w.history.replaceState = () => {};
+    w.__go = u => { replaced = u; };
+  } });
+  ok(replaced === './' && errs.length === 0, 'standalone: страница установки сразу открывает приложение: ' + errs.join(' | '));
+  sdom.window.close();
+}
+
 console.log(`\n${passes} проверок прошло, ${failures} не прошло`);
 process.exit(failures ? 1 : 0);
