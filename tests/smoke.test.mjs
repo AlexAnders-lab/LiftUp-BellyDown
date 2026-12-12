@@ -21,7 +21,7 @@ function boot(query = '', storage = null) {
   vc.on('jsdomError', e => errors.push(String(e && (e.stack || e.message) || e)));
   vc.on('error', (...a) => errors.push(a.join(' ')));
   const dom = new JSDOM(page, {
-    url: 'https://example.test/training-tracker/' + query,
+    url: 'https://example.test/liftup-bellydown/' + query,
     runScripts: 'dangerously', pretendToBeVisual: true, virtualConsole: vc,
     beforeParse(w) {
       w.matchMedia = q => ({ matches: false, media: q, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {} });
@@ -178,7 +178,8 @@ console.log('7. версия ' + ver);
 const sw = readFileSync(join(root, 'sw.js'), 'utf8');
 const major = String(ver).split('.')[0];
 const vTag = Number(ver) >= 10.1 ? ver : major;
-ok((sw.includes(`silovoy-kontur-v${vTag}'`) || sw.includes(`training-tracker-v${vTag}'`)), 'sw.js: CACHE_NAME совпадает с версией ' + vTag);
+ok(sw.includes(`liftup-bellydown-v${vTag}'`), 'sw.js: CACHE_NAME совпадает с версией ' + vTag);
+for (const f of ['index.html', 'install.html', 'sw.js', 'manifest.webmanifest', 'bar.webmanifest']) ok(!readFileSync(join(root, f), 'utf8').includes('training-tracker'), `${f}: старого имени репозитория training-tracker нет`);
 ok(sw.includes(`i18n.js?v=${vTag}'`) && html.includes(`i18n.js?v=${vTag}"`), 'i18n.js?v= совпадает в index.html и sw.js');
 if (Number(major) >= 10) {
   const { w, d, errors } = boot();
@@ -532,7 +533,7 @@ console.log('12. v10.5: украинский и глобус');
   // страница установки
   const ih = readFileSync(join(root, 'install.html'), 'utf8');
   const vc = new VirtualConsole(); const ierr = []; vc.on('jsdomError', e => ierr.push(String(e)));
-  const idom = new JSDOM(ih, { url: 'https://example.test/training-tracker/install.html', runScripts: 'dangerously', virtualConsole: vc, beforeParse(w) { w.history.replaceState = () => {}; } });
+  const idom = new JSDOM(ih, { url: 'https://example.test/liftup-bellydown/install.html', runScripts: 'dangerously', virtualConsole: vc, beforeParse(w) { w.history.replaceState = () => {}; } });
   const iw = idom.window, idoc = iw.document;
   ok(idoc.getElementById('lang-menu').hidden, 'установка: список языков закрыт');
   click(iw, idoc.getElementById('lang-btn'));
