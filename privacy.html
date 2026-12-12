@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#d5d7d2">
+  <link rel="icon" href="icon-192.svg" type="image/svg+xml">
+  <title>LiftUp-BellyDown · Privacy policy</title>
+  <style>
+    /* Политика конфиденциальности для Google Play. Без внешних запросов. Язык: ?lang=ru|uk|en|he|ar или язык браузера. */
+    :root { color-scheme: light; --bg:#d5d7d2; --surface:#fff; --line:#d3d5d0; --text:#1f2328; --muted:#51575e; --accent:#1f2328; --accent-ink:#fff; }
+    * { box-sizing: border-box; }
+    body { margin:0; background:var(--bg); color:var(--text); font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Hebrew","Noto Sans Arabic",sans-serif; }
+    main { max-width:640px; margin:0 auto; padding:16px 16px calc(32px + env(safe-area-inset-bottom,0px)); }
+    .top { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+    .brand { display:flex; align-items:center; gap:10px; font-weight:700; }
+    .brand img { width:40px; height:40px; border-radius:10px; }
+    .langs { display:flex; gap:6px; flex-wrap:wrap; }
+    .langs a { min-height:36px; min-width:44px; display:inline-flex; align-items:center; justify-content:center; padding:0 10px; border-radius:999px; border:1px solid var(--accent); color:var(--text); text-decoration:none; font-size:.875rem; font-weight:700; }
+    .langs a[aria-current="true"] { background:var(--accent); color:var(--accent-ink); }
+    h1 { font-size:1.5rem; line-height:1.25; margin:20px 0 4px; }
+    .date { color:var(--muted); margin:0 0 16px; font-size:.9375rem; }
+    .card { background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:14px 16px; margin:12px 0; }
+    .card h2 { font-size:1.0625rem; margin:0 0 6px; }
+    .card p { margin:6px 0; }
+    ul { margin:6px 0; padding-inline-start:22px; }
+    li { margin:3px 0; }
+  </style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <div class="brand"><img src="icon-192.svg" alt=""><span>LiftUp-BellyDown</span></div>
+    <nav class="langs" id="langs" aria-label="Language"></nav>
+  </div>
+  <h1 id="title"></h1>
+  <p class="date" id="date"></p>
+  <div id="body"></div>
+  <noscript><p>This app stores all your data only on your device. It does not collect, send or sell personal data. No accounts, analytics, ads or third-party trackers.</p></noscript>
+</main>
+<script>
+(() => {
+  // Каждая секция: [заголовок, абзац или список строк].
+  const P = {
+    ru: { name: 'Русский', dir: 'ltr', title: 'Политика конфиденциальности', date: 'Действует с 12 декабря 2026 года', s: [
+      ['Коротко', 'LiftUp-BellyDown не собирает, не передаёт и не продаёт персональные данные. Всё, что вы вводите, хранится только на вашем устройстве, и у разработчика нет к этому доступа.'],
+      ['Что хранится на устройстве', ['тренировки, веса и повторы, тренировочные максимумы;', 'самочувствие перед тренировкой и отметки боли по зонам тела;', 'вес тела и имя или прозвище, если вы их ввели;', 'настройки приложения.']],
+      ['Где и как', 'Данные лежат в локальном хранилище браузера (localStorage) на этом устройстве. В версии из Google Play это хранилище Chrome. Данные никуда не отправляются.'],
+      ['Чего в приложении нет', 'Нет аккаунтов и собственных серверов, нет аналитики, рекламы, трекеров и сторонних SDK. Шрифты встроены в приложение.'],
+      ['Интернет', 'Приложение загружается с GitHub Pages (хостинг GitHub). Как любой хостинг, GitHub при загрузке получает технические данные запроса, например IP-адрес; у разработчика к ним доступа нет. После загрузки приложение работает без интернета.'],
+      ['Резервная копия и отзыв', 'Экспорт копии создаёт файл на вашем устройстве; куда его сохранить или отправить, решаете вы. Отзыв уходит, только если вы сами нажмёте «Поделиться» или скопируете текст. В нём то, что вы написали, версия приложения и тип устройства, без имени и данных тренировок.'],
+      ['Как удалить данные', 'Во вкладке «Ещё» есть кнопка «Удалить всю историю на устройстве». Данные также удаляются, если очистить данные сайта или приложения Chrome в настройках телефона.'],
+      ['Здоровье', 'Приложение не является медицинским изделием и не ставит диагнозов. Отметки боли используются только для простых правил снижения нагрузки на самом устройстве. Перед началом тренировок и при любой боли посоветуйтесь с врачом.'],
+      ['Для кого', 'Приложение предназначено для взрослых.'],
+      ['Изменения и связь', 'Новая версия политики появится на этой странице с новой датой. Связаться с разработчиком можно по адресу электронной почты, указанному на странице приложения в Google Play.'],
+    ]},
+    uk: { name: 'Українська', dir: 'ltr', title: 'Політика конфіденційності', date: 'Діє з 12 грудня 2026 року', s: [
+      ['Коротко', 'LiftUp-BellyDown не збирає, не передає і не продає персональні дані. Усе, що ви вводите, зберігається лише на вашому пристрої, і розробник не має до цього доступу.'],
+      ['Що зберігається на пристрої', ['тренування, ваги й повтори, тренувальні максимуми;', 'самопочуття перед тренуванням і позначки болю за зонами тіла;', 'вага тіла та ім’я чи прізвисько, якщо ви їх ввели;', 'налаштування застосунку.']],
+      ['Де і як', 'Дані зберігаються в локальному сховищі браузера (localStorage) на цьому пристрої. У версії з Google Play це сховище Chrome. Дані нікуди не надсилаються.'],
+      ['Чого в застосунку немає', 'Немає облікових записів і власних серверів, немає аналітики, реклами, трекерів і сторонніх SDK. Шрифти вбудовані в застосунок.'],
+      ['Інтернет', 'Застосунок завантажується з GitHub Pages (хостинг GitHub). Як будь-який хостинг, GitHub під час завантаження отримує технічні дані запиту, наприклад IP-адресу; розробник не має до них доступу. Після завантаження застосунок працює без інтернету.'],
+      ['Резервна копія і відгук', 'Експорт копії створює файл на вашому пристрої; куди його зберегти чи надіслати, вирішуєте ви. Відгук надсилається, лише якщо ви самі натиснете «Поділитися» або скопіюєте текст. У ньому те, що ви написали, версія застосунку й тип пристрою, без імені та даних тренувань.'],
+      ['Як видалити дані', 'На вкладці «Ще» є кнопка видалення всієї історії на пристрої. Дані також видаляються, якщо очистити дані сайту або застосунку Chrome у налаштуваннях телефону.'],
+      ['Здоров’я', 'Застосунок не є медичним виробом і не ставить діагнозів. Позначки болю використовуються лише для простих правил зниження навантаження на самому пристрої. Перед початком тренувань і за будь-якого болю порадьтеся з лікарем.'],
+      ['Для кого', 'Застосунок призначений для дорослих.'],
+      ['Зміни і зв’язок', 'Нова версія політики з’явиться на цій сторінці з новою датою. Зв’язатися з розробником можна за адресою електронної пошти, вказаною на сторінці застосунку в Google Play.'],
+    ]},
+    en: { name: 'English', dir: 'ltr', title: 'Privacy policy', date: 'Effective December 12, 2026', s: [
+      ['In short', 'LiftUp-BellyDown does not collect, send or sell personal data. Everything you enter stays on your device, and the developer has no access to it.'],
+      ['What is stored on your device', ['workouts, weights and reps, training maxes;', 'how you feel before a workout and pain marks by body area;', 'body weight and a name or nickname, if you enter them;', 'app settings.']],
+      ['Where and how', 'Data is kept in the browser’s local storage (localStorage) on this device. In the Google Play version this is Chrome’s storage. Data is not sent anywhere.'],
+      ['What the app does not have', 'No accounts and no servers of its own, no analytics, ads, trackers or third-party SDKs. Fonts are bundled with the app.'],
+      ['Internet', 'The app is loaded from GitHub Pages (hosted by GitHub). Like any host, GitHub receives technical request data such as your IP address when the app loads; the developer has no access to it. Once loaded, the app works offline.'],
+      ['Backup and feedback', 'Exporting a backup creates a file on your device; you decide where to save or send it. Feedback leaves the device only if you tap Share or copy the text yourself. It contains what you wrote, the app version and device type, without your name or workout data.'],
+      ['Deleting your data', 'The More tab has a button that deletes all history on the device. Data is also deleted if you clear the site data or Chrome’s app data in your phone settings.'],
+      ['Health', 'The app is not a medical device and does not diagnose anything. Pain marks are used only for simple load-reduction rules on the device itself. Talk to a doctor before you start training and whenever you feel pain.'],
+      ['Who it is for', 'The app is intended for adults.'],
+      ['Changes and contact', 'A new version of this policy will appear on this page with a new date. You can reach the developer at the email address shown on the app’s Google Play page.'],
+    ]},
+    he: { name: 'עברית', dir: 'rtl', title: 'מדיניות פרטיות', date: 'בתוקף מ-12 בדצמבר 2026', s: [
+      ['בקצרה', 'LiftUp-BellyDown אינה אוספת, אינה שולחת ואינה מוכרת מידע אישי. כל מה שאתם מזינים נשמר רק במכשיר שלכם, ולמפתח אין אליו גישה.'],
+      ['מה נשמר במכשיר', ['אימונים, משקלים וחזרות, מקסימום אימון;', 'הרגשה לפני אימון וסימוני כאב לפי אזורי גוף;', 'משקל גוף ושם או כינוי, אם הזנתם אותם;', 'הגדרות האפליקציה.']],
+      ['איפה ואיך', 'המידע נשמר באחסון המקומי של הדפדפן (localStorage) במכשיר הזה. בגרסה מ-Google Play זה האחסון של Chrome. המידע לא נשלח לשום מקום.'],
+      ['מה אין באפליקציה', 'אין חשבונות ואין שרתים משלה, אין אנליטיקה, פרסומות, כלי מעקב או SDK של צד שלישי. הגופנים כלולים באפליקציה.'],
+      ['אינטרנט', 'האפליקציה נטענת מ-GitHub Pages (אחסון של GitHub). כמו כל שירות אחסון, GitHub מקבלת בזמן הטעינה נתונים טכניים של הבקשה, למשל כתובת IP; למפתח אין אליהם גישה. אחרי הטעינה האפליקציה עובדת בלי אינטרנט.'],
+      ['גיבוי ומשוב', 'ייצוא גיבוי יוצר קובץ במכשיר שלכם; אתם מחליטים איפה לשמור אותו או למי לשלוח. משוב יוצא רק אם אתם עצמכם לוחצים על "שיתוף" או מעתיקים את הטקסט. הוא כולל את מה שכתבתם, גרסת האפליקציה וסוג המכשיר, בלי שם ובלי נתוני אימונים.'],
+      ['מחיקת המידע', 'בלשונית "עוד" יש כפתור שמוחק את כל ההיסטוריה במכשיר. המידע נמחק גם אם מנקים את נתוני האתר או את נתוני האפליקציה Chrome בהגדרות הטלפון.'],
+      ['בריאות', 'האפליקציה אינה אביזר רפואי ואינה מאבחנת. סימוני הכאב משמשים רק לכללים פשוטים להפחתת עומס במכשיר עצמו. לפני תחילת אימונים ובכל כאב, התייעצו עם רופא.'],
+      ['למי מיועדת', 'האפליקציה מיועדת למבוגרים.'],
+      ['שינויים ויצירת קשר', 'גרסה חדשה של המדיניות תופיע בעמוד הזה עם תאריך חדש. אפשר לפנות למפתח בכתובת הדוא"ל שמופיעה בעמוד האפליקציה ב-Google Play.'],
+    ]},
+    ar: { name: 'العربية', dir: 'rtl', title: 'سياسة الخصوصية', date: 'سارية اعتبارًا من 12 ديسمبر 2026', s: [
+      ['باختصار', 'لا يجمع تطبيق LiftUp-BellyDown البيانات الشخصية ولا يرسلها ولا يبيعها. كل ما تُدخله يبقى على جهازك فقط، ولا يستطيع المطوّر الوصول إليه.'],
+      ['ما يُحفظ على جهازك', ['التمارين والأوزان والتكرارات وأقصى أوزان التدريب؛', 'شعورك قبل التمرين وعلامات الألم حسب مناطق الجسم؛', 'وزن الجسم والاسم أو اللقب إذا أدخلتهما؛', 'إعدادات التطبيق.']],
+      ['أين وكيف', 'تُحفظ البيانات في التخزين المحلي للمتصفح (localStorage) على هذا الجهاز. في نسخة Google Play هو تخزين Chrome. لا تُرسل البيانات إلى أي مكان.'],
+      ['ما لا يحتويه التطبيق', 'لا حسابات ولا خوادم خاصة به، ولا تحليلات ولا إعلانات ولا أدوات تتبع ولا حزم SDK من أطراف ثالثة. الخطوط مضمّنة في التطبيق.'],
+      ['الإنترنت', 'يُحمَّل التطبيق من GitHub Pages (استضافة GitHub). مثل أي خدمة استضافة، تتلقى GitHub عند التحميل بيانات تقنية عن الطلب مثل عنوان IP؛ ولا يستطيع المطوّر الوصول إليها. بعد التحميل يعمل التطبيق دون إنترنت.'],
+      ['النسخة الاحتياطية والملاحظات', 'تصدير النسخة الاحتياطية ينشئ ملفًا على جهازك، وأنت من يقرر أين تحفظه أو إلى من ترسله. لا تُرسل الملاحظات إلا إذا ضغطت بنفسك على "مشاركة" أو نسخت النص. وهي تتضمن ما كتبته وإصدار التطبيق ونوع الجهاز، دون الاسم أو بيانات التمارين.'],
+      ['حذف البيانات', 'في تبويب "المزيد" زر يحذف كل السجل على الجهاز. وتُحذف البيانات أيضًا إذا مسحت بيانات الموقع أو بيانات تطبيق Chrome من إعدادات الهاتف.'],
+      ['الصحة', 'التطبيق ليس جهازًا طبيًا ولا يشخّص أي حالة. تُستخدم علامات الألم فقط لقواعد بسيطة لتخفيف الحمل على الجهاز نفسه. استشر طبيبًا قبل بدء التمارين وعند أي ألم.'],
+      ['لمن التطبيق', 'التطبيق مخصص للبالغين.'],
+      ['التغييرات والتواصل', 'ستظهر أي نسخة جديدة من هذه السياسة في هذه الصفحة بتاريخ جديد. يمكن التواصل مع المطوّر عبر عنوان البريد الإلكتروني المذكور في صفحة التطبيق على Google Play.'],
+    ]},
+  };
+  const order = ['ru', 'uk', 'en', 'he', 'ar'];
+  const q = new URLSearchParams(location.search).get('lang');
+  const nav = (navigator.languages || [navigator.language || 'en']).map(l => String(l).slice(0, 2).toLowerCase());
+  const lang = P[q] ? q : (nav.find(l => P[l]) || 'en');
+  const t = P[lang];
+  const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const h = document.documentElement;
+  h.lang = lang; h.dir = t.dir;
+  document.title = 'LiftUp-BellyDown · ' + t.title;
+  document.getElementById('title').textContent = t.title;
+  document.getElementById('date').textContent = t.date;
+  document.getElementById('langs').innerHTML = order.map(l => `<a href="?lang=${l}" lang="${l}"${l === lang ? ' aria-current="true"' : ''}>${esc(P[l].name)}</a>`).join('');
+  document.getElementById('body').innerHTML = t.s.map(([head, text]) =>
+    `<section class="card"><h2>${esc(head)}</h2>${Array.isArray(text) ? `<ul>${text.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : `<p>${esc(text)}</p>`}</section>`).join('');
+})();
+</script>
+</body>
+</html>
