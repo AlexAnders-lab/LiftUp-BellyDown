@@ -34,6 +34,7 @@ function boot(query = '', storage = null) {
 }
 const click = (w, el) => el && el.dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
 const $$ = (d, s) => [...d.querySelectorAll(s)];
+const round25 = v => Math.round(v / 2.5) * 2.5;
 const visiblePanel = d => $$(d, 'main section[data-panel]').find(s => !s.hidden);
 
 
@@ -757,6 +758,120 @@ console.log('12. v10.5: украинский и глобус');
   } });
   ok(replaced === './' && errs.length === 0, 'standalone: страница установки сразу открывает приложение: ' + errs.join(' | '));
   sdom.window.close();
+}
+
+// 18. v10.11: стартовые максимумы и сброс
+{
+  console.log('18. v10.11: стартовые максимумы и сброс');
+  const { w, d, errors } = boot();
+  const tr = w.__tracker, st = () => tr.state;
+  const c = s => click(w, d.querySelector(s));
+  const put = (id, k, v) => { const el = d.querySelector(`[data-setup="${k}"][data-id="${id}"]`); el.value = v; el.dispatchEvent(new w.Event('input', { bubbles: true })); };
+  c('[data-action="lang"][data-lang="ru"]');
+  c('[data-tab="today"]');
+  // формулы
+  ok(tr.est1rm(100, 1) === 100 && tr.est1rm(100, 5) === 116.5 && tr.est1rm(100, '') === 100, '1ПМ: 1 повтор = вес, 100×5 ≈ 116,5 (Эпли), пустые повторы = 1');
+  ok(tr.est1rm(100, 11) === 0 && tr.est1rm(0, 5) === 0 && tr.est1rm('', 3) === 0, '1ПМ: больше 10 повторов или без веса не считается');
+  ok(tr.tmFrom1rm(100) === 90 && tr.tmFrom1rm(116.5, 0.85) === 100, 'TM = 90% или 85% от 1ПМ, до 2,5 кг');
+  // новый пользователь видит карточку
+  ok(!st().setupDone && !!d.querySelector('.setup-card'), 'новый пользователь: карточка стартовых весов на «Сегодня»');
+  ok($$(d, '.setup-card [data-setup="w"]').length === 4, 'поля для 4 базовых движений');
+  ok(/90/.test(d.querySelector('[data-setup-out="squat"]').textContent), 'пустое поле показывает текущий TM');
+  const sqBefore = tr.plannedSets('squat', 1)[0].load;
+  put('squat', 'w', '100'); put('squat', 'r', '5');
+  ok(/116,5/.test(d.querySelector('[data-setup-out="squat"]').textContent) && /TM 105/.test(d.querySelector('[data-setup-out="squat"]').textContent), 'подсказка считает 1ПМ и TM на лету');
+  put('bench', 'w', '80'); put('bench', 'r', '12');
+  c('[data-action="setup-save"]');
+  ok(!st().setupDone && st().tm.squat === 90, 'больше 10 повторов: сохранения нет, просит исправить');
+  put('bench', 'r', '1');
+  c('[data-action="setup-save"]');
+  ok(st().setupDone && st().oneRm.squat === 116.5 && st().tm.squat === 105 && st().oneRm.bench === 80 && st().tm.bench === 72.5, 'сохранено: присед TM 105, жим лёжа TM 72,5');
+  ok(st().tm.deadlift === 125 && st().tm.press === 45 && st().oneRm.deadlift === 0, 'пустые движения сохранили прежний TM');
+  ok(!d.querySelector('.setup-card'), 'карточка ушла после сохранения');
+  // веса программы пошли от нового TM
+  ok(Math.abs(tr.plannedSets('squat', 1)[0].load - round25(sqBefore * 105 / 90)) <= 2.5 && tr.plannedSets('squat', 1)[0].load > sqBefore, 'рабочие веса считаются от нового TM');
+  // «План»: пояснение и переход в «Ещё»
+  c('[data-tab="plan"]');
+  ok(/90% от максимума на 1 повтор/.test(d.getElementById('panel-plan').textContent), '«План»: объяснено, что TM = 90% от 1ПМ');
+  c('[data-action="setup-open"]');
+  ok(st().tab === 'more' && !!d.getElementById('setup-max'), '«Ввести свои максимумы» открывает «Ещё» с карточкой максимумов');
+  ok(d.querySelector('#setup-max [data-setup="w"][data-id="squat"]').value === '116.5', 'в «Ещё» поля заполнены сохранёнными 1ПМ');
+  // 85% и пересчёт с отменой
+  c('[data-action="setup-pct"][data-id="0.85"]');
+  ok(st().tmPct === 0.85, 'выбрано 85%');
+  c('[data-action="setup-save"]');
+  ok(st().tm.squat === 100 && st().tm.bench === 67.5 && tr.undoInfo() && tr.undoInfo().kind === 'max', 'пересчёт при 85%: присед 100, жим 67,5; можно отменить');
+  ok(!!d.querySelector('[data-action="reset-undo"]'), 'кнопка «Отменить сброс» появилась');
+  c('[data-action="reset-undo"]');
+  ok(st().tm.squat === 105 && st().tmPct === 0.9 && !tr.undoInfo(), 'отмена вернула TM 105 и 90%');
+  // сброс весов к максимумам
+  c('[data-tab="plan"]'); c('[data-action="tm"][data-id="squat"][data-delta="1"]'); c('[data-action="tm"][data-id="squat"][data-delta="1"]');
+  ok(st().tm.squat === 110, 'TM изменён вручную в «Плане»');
+  st().assistProg = { row: { offset: 5, target: 10, note: '', at: 1 } };
+  c('[data-tab="more"]'); c('[data-action="reset-weights"]');
+  ok(st().tm.squat === 105 && st().tm.deadlift === 125 && Object.keys(st().assistProg).length === 0, 'сброс весов: TM снова от 1ПМ, поправки ассистенса обнулены, становая без 1ПМ не тронута');
+  // программа заново после тренировки
+  doWorkout(w, d);
+  ok(st().logs.length === 1 && st().logs[0].cycle === 1, 'тренировка записана в цикл 1');
+  c('[data-tab="more"]'); c('[data-action="reset-program"]');
+  ok(st().cycle === 2 && st().week === 1 && st().workout === 'A' && st().logs.length === 1 && st().tm.squat === 105, 'программа заново: цикл 2, неделя 1, история и TM на месте');
+  // настройки
+  st().timers.press = 300; st().scheme = '5x5'; st().name = 'Dana'; st().nameAsked = true;
+  c('[data-tab="more"]'); c('[data-action="reset-settings"]');
+  ok(st().timers.press === 120 && st().scheme === '531' && st().name === 'Dana' && st().tm.squat === 105 && st().logs.length === 1, 'сброс настроек: таймеры и схема по умолчанию, имя, TM и история на месте');
+  ok(tr.undoInfo() && tr.undoInfo().kind === 'settings', 'сброс настроек можно отменить');
+  // отказ в подтверждении ничего не меняет
+  w.confirm = () => false; st().timers.press = 200; c('[data-action="reset-settings"]');
+  ok(st().timers.press === 200, 'без подтверждения сброса нет'); w.confirm = () => true;
+  // во время тренировки сбросы недоступны
+  c('[data-tab="today"]'); c('[data-action="r-done"]'); c('[data-action="start"]');
+  const cyc = st().cycle; c('[data-tab="more"]'); c('[data-action="reset-program"]');
+  ok(st().session && st().cycle === cyc && st().week === 1, 'во время тренировки сброс не выполняется');
+  c('[data-action="cancel"]');
+  // сохраняется после перезапуска
+  const saved = w.localStorage.getItem('silovoy-kontur-v5');
+  const r1 = boot('', { 'silovoy-kontur-v5': saved });
+  ok(r1.w.__tracker.state.setupDone && r1.w.__tracker.state.oneRm.squat === 116.5 && !r1.d.querySelector('.setup-card'), 'после перезапуска: максимумы на месте, карточки нет');
+  r1.w.close();
+  // полное удаление: снова просит максимумы
+  c('[data-tab="more"]'); c('[data-action="reset"]');
+  ok(!st().setupDone && !tr.undoInfo() && st().oneRm.squat === 0, 'удаление всего: снимок отмены тоже удалён, максимумы снова пустые');
+  c('[data-tab="today"]');
+  ok(!!d.querySelector('.setup-card'), 'после удаления снова карточка стартовых весов');
+  c('[data-action="setup-skip"]');
+  ok(st().setupDone && st().tm.squat === 90 && !d.querySelector('.setup-card'), '«Пропустить» оставляет стандартные TM');
+  // переводы
+  for (const lang of ['uk', 'en', 'he', 'ar']) {
+    tr.MISS.clear();
+    click(w, d.getElementById('lang-btn')); c(`[data-action="lang"][data-lang="${lang}"]`);
+    st().setupDone = false; c('[data-tab="today"]');
+    put('squat', 'w', '100'); put('squat', 'r', '11'); put('squat', 'r', '3');
+    c('[data-tab="plan"]'); c('[data-tab="more"]');
+    for (const k of ['программа заново', 'веса к максимумам', 'настройки', 'новые максимумы', 'Сначала закончи или отмени тренировку', 'Введи вес хотя бы для одного движения', 'Сначала введи максимумы в карточке «Стартовые максимумы»', 'Веса пересчитаны от максимумов', 'Настройки сброшены', 'Сброс отменён', 'Оставил стандартные веса. Ввести максимумы можно в «Ещё».', 'Пересчитать TM от введённых максимумов? История тренировок сохранится. Совет: сначала сделай резервную копию.', 'Начать программу заново с недели 1? TM и история тренировок останутся, начнётся новый 12-недельный цикл.', 'Вернуть TM к {0}% от сохранённых максимумов и сбросить авто-поправки ассистенса? История останется.', 'Сбросить настройки (таймеры, схема, разминка, растяжка, мини-плеер, выбор ассистенса)? Тренировки, TM, имя и язык останутся.', 'Совет: сначала сделай резервную копию (кнопка «Экспорт резервной копии»). Этот сброс можно отменить здесь же.', 'TM: {0}', 'повторов не больше {0}', 'Отменить сброс: {0}', 'Сброс сделан {0}.']) tr.T(k);
+    const miss = [...tr.MISS];
+    ok(miss.length === 0, `${lang}: стартовые максимумы и сброс переведены: ` + miss.join(' | '));
+    const txt = d.getElementById('panel-more').textContent;
+    ok(lang === 'uk' || !/[а-яА-ЯёЁ]/.test(d.getElementById('setup-max').textContent + d.getElementById('reset-card').textContent), `${lang}: карточки максимумов и сброса без русского текста`);
+  }
+  click(w, d.getElementById('lang-btn')); c('[data-action="lang"][data-lang="ru"]');
+  ok(errors.length === 0, 'v10.11: нет ошибок JS: ' + errors.join(' | '));
+  w.close();
+  // миграция: у кого есть история или свой TM — карточку не показываем
+  const mig = (o) => { const b = boot('', { 'silovoy-kontur-v5': JSON.stringify(o) }); const s = b.w.__tracker.state; const card = (click(b.w, b.d.querySelector('[data-tab="today"]')), !!b.d.querySelector('.setup-card')); const r = { done: s.setupDone, card, err: b.errors.length }; b.w.close(); return r; };
+  const withLog = mig({ version: 9, tm: { squat: 90, bench: 90, deadlift: 125, press: 45 }, logs: [{ id: 'x', cycle: 1, week: 1, workout: 'A', finishedAt: 1, exercises: [], assists: [] }] });
+  ok(withLog.done && !withLog.card && !withLog.err, 'обновление: с историей тренировок карточки нет');
+  const ownTm = mig({ version: 9, tm: { squat: 140, bench: 90, deadlift: 125, press: 45 }, logs: [] });
+  ok(ownTm.done && !ownTm.card, 'обновление: со своим TM карточки нет');
+  const blank = mig({ version: 9, tm: { squat: 90, bench: 90, deadlift: 125, press: 45 }, logs: [] });
+  ok(!blank.done && blank.card, 'обновление: без истории и со стандартными TM карточка есть');
+  const badMax = boot('', { 'silovoy-kontur-v5': JSON.stringify({ version: 9, oneRm: { squat: -5, bench: 'x', press: 9999 }, tmPct: 0.5, setupDone: true }) });
+  const bm = badMax.w.__tracker.state;
+  ok(bm.oneRm.squat === 0 && bm.oneRm.bench === 0 && bm.oneRm.press === 600 && bm.tmPct === 0.9, 'испорченные максимумы чинятся при загрузке');
+  badMax.w.close();
+  // «Турник»: карточки нет
+  const b = boot('?app=bar'); click(b.w, b.d.querySelector('[data-tab="today"]'));
+  ok(!b.d.querySelector('.setup-card'), '«Турник»: без карточки стартовых весов');
+  b.w.close();
 }
 
 console.log(`\n${passes} проверок прошло, ${failures} не прошло`);
