@@ -598,6 +598,14 @@
     .pain-chips .chip { min-height: 40px; padding: 6px 12px; }
     .pain-row { margin-top: 8px; }
     .scheme-switch { grid-template-columns: repeat(3, 1fr); }
+    /* v10.11: стартовые максимумы и сброс */
+    .setup-card { border: 2px solid var(--accent); }
+    .setup-row { display: grid; grid-template-columns: minmax(6em, 1fr) auto auto auto; align-items: center; gap: 6px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+    .setup-row .setup-out { grid-column: 1 / -1; color: var(--muted); }
+    .setup-in { display: inline-flex; align-items: center; gap: 4px; }
+    .setup-pct { margin-top: 12px; }
+    .setup-pct button { line-height: 1.15; } .setup-pct button small { display: block; font-weight: 500; font-size: .72rem; opacity: .8; }
+    .reset-list .btn { margin-top: 10px; } .reset-list p { margin: 4px 0 0; }
     .seg-switch button:disabled { opacity: .5; }
     /* v10.8: мини-плеер YouTube «Окошко» */
     .top-tools { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
@@ -701,7 +709,7 @@
 <div class="sheet-wrap" id="flow" hidden><div class="sheet flow" role="dialog" aria-modal="true" aria-labelledby="flow-title" id="flow-body"></div></div>
 <div class="sheet-wrap" id="sheet" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" id="sheet-body"></div></div>
 
-<script src="i18n.js?v=10.10"></script>
+<script src="i18n.js?v=10.11"></script>
 <script>
 (() => {
   'use strict';
@@ -1062,7 +1070,7 @@
     formUrl: '',
     fields: { rating: '', minus: '', add: '', remove: '', meta: '' },
   };
-  const APP_VERSION = '10.10';
+  const APP_VERSION = '10.11';
 
   // Справочники → живые переводы
   loc(EX, ['name']); loc(DAYS, ['title', 'place', 'sub', 'short']); locMap(LEVELS); locMap(SRC);
@@ -1108,6 +1116,10 @@
   loc(SCHEMES, ['sub']); locMap(SCHEMES['5x5'].names); locMap(SCHEMES['3x3'].names); loc(PAIN_AREAS, ['name', 'tip']);
   locMap(BW_SRC); loc(BW_PROGRAMS, ['name', 'sub']); loc(FIVE_DAYS, ['name']);
 
+  // v10.11: TM как доля от 1ПМ; 1ПМ из веса × повторов считаем по Эпли, не выше 10 повторов (дальше формула неточна)
+  const TM_PCTS = [0.9, 0.85];
+  const SETUP_REPS_MAX = 10;
+  const UNDO_KEY = 'silovoy-kontur-v5-undo';
   // v10.8 мини-плеер: углы окошка и разрешённые адреса YouTube (до DEFAULTS — нужны в migrate)
   const MP_CORNERS = ['tl', 'tr', 'br', 'bl'];
   const YT_HOST = /^(?:www\.|m\.)?(?:youtube\.com|music\.youtube\.com|youtu\.be|youtube-nocookie\.com)$/;
@@ -1117,6 +1129,10 @@
     version: 9, lang: null,
     tab: 'today', workout: 'A', week: 1, cycle: 1,
     tm: { squat: 90, bench: 90, deadlift: 125, press: 45 },
+    // v10.11: максимум на 1 повтор (1ПМ), который ввёл пользователь, и доля TM от него (90% — классика 5/3/1, 85% — мягче)
+    oneRm: { squat: 0, bench: 0, deadlift: 0, press: 0 },
+    tmPct: 0.9,
+    setupDone: false,   // стартовые максимумы введены или пропущены
     readiness: { sleep: 7, fatigue: 3, pain: { shoulder: 0, back: 0, knee: 0, elbow: 0, wrist: 0 }, longShift: false, setOn: null },
     scheme: '531',      // схема рабочих подходов: 531 | 5x5 | 3x3
     name: '',           // как обращаться к пользователю (спрашиваем один раз)
@@ -1134,7 +1150,7 @@
     // Таймер отдыха (секунды): разминка, рабочие жимов, рабочие приседа/становой, ассистенс, турник/брусья «5 подходов», подходы с весом
     timers: { on: true, sound: true, warmup: 30, press: 120, lower: 150, assist: 90, bw: 150, bwHeavy: 180 },
     rest: null,         // { until, total, label } — идущий отдых (переживает перезапуск)
-    ui: { warmupOpen: {}, assistEdit: false, readinessOpen: null, assistInfo: {}, fb: { rating: 0, minus: '', add: '', remove: '' }, bwMaxDraft: {}, bwTest: false, wTest: {}, lastBackup: 0, backupSnooze: 0 },
+    ui: { warmupOpen: {}, assistEdit: false, readinessOpen: null, assistInfo: {}, fb: { rating: 0, minus: '', add: '', remove: '' }, bwMaxDraft: {}, bwTest: false, wTest: {}, lastBackup: 0, backupSnooze: 0, setup: {} },
     bw: { active: 'pullup', body: 0, equip: { mode: 'plates', weights: [10, 16, 32] }, pullup: { ...BW_DEFAULT_EX }, dips: { ...BW_DEFAULT_EX }, session: null, logs: [] },
   };
 
@@ -1275,6 +1291,11 @@
     // v8: язык. У тех, кто уже пользовался приложением, остаётся русский; новые — по языку телефона
     s.lang = LANGS[raw.lang] ? raw.lang : (raw.version ? 'ru' : detectLang());
     s.ui.lastBackup = Math.max(0, num(s.ui.lastBackup)); s.ui.backupSnooze = Math.max(0, num(s.ui.backupSnooze));
+    // v10.11: стартовые максимумы. У тех, кто уже тренировался или менял TM, стартовую карточку не показываем.
+    if (isObj(raw.oneRm)) Object.keys(s.oneRm).forEach(k => { const v = num(raw.oneRm[k]); s.oneRm[k] = v > 0 ? Math.min(v, 600) : 0; });
+    if (TM_PCTS.includes(Number(raw.tmPct))) s.tmPct = Number(raw.tmPct);
+    s.setupDone = raw.setupDone != null ? !!raw.setupDone : (s.logs.length > 0 || Object.keys(s.tm).some(k => s.tm[k] !== DEFAULTS.tm[k]));
+    if (!isObj(s.ui.setup)) s.ui.setup = {};
     s.version = 9;
     return s;
   }
@@ -1765,6 +1786,100 @@
     save(); render();
     toast(`${T('Неделя {0} закрыта без C → неделя {1}{2}', [state.week - 1, state.week, prog])}`, T('Отменить'), undoAdvance, 7000);
   }
+  /* =====================================================================
+     v10.11: стартовые максимумы и сброс
+     Пользователь вводит вес × повторы (1–10) для каждого базового движения.
+     1ПМ = вес при 1 повторе, иначе Эпли: вес × (1 + повторы / 30).
+     TM = 1ПМ × 90% (классика Wendler, 2011) или 85% (мягче, «5/3/1 Forever», 2017), до 2,5 кг.
+     ===================================================================== */
+  const est1rm = (w, r) => { w = num(w); r = Math.round(num(r, 1)) || 1; if (!(w > 0) || r < 1 || r > SETUP_REPS_MAX) return 0; return Math.round((r === 1 ? w : epley(w, r)) * 2) / 2; };
+  const tmFrom1rm = (m, pct = state.tmPct) => round(m * pct);
+  // выбранный в форме процент применяется только при сохранении (до этого — черновик)
+  const setupPct = () => (TM_PCTS.includes(Number(state.ui.setup.pct)) ? Number(state.ui.setup.pct) : state.tmPct);
+  function setupDraft(id) {
+    const x = state.ui.setup[id] || {}, m = state.oneRm[id];
+    return { w: x.w != null ? String(x.w) : (m ? String(m) : ''), r: x.r != null ? String(x.r) : (m ? '1' : '') };
+  }
+  function setupOut(id) {
+    const x = setupDraft(id), r = Math.round(num(x.r, 1)) || 1;
+    if (!(num(x.w) > 0)) return T('пусто — останется TM {0} кг', [kg(state.tm[id])]);
+    if (r > SETUP_REPS_MAX) return T('повторов не больше {0}', [SETUP_REPS_MAX]);
+    const m = est1rm(x.w, x.r);
+    return T('1ПМ ≈ {0} кг → TM {1} кг', [kg(m), kg(tmFrom1rm(m, setupPct()))]);
+  }
+  function setupForm() {
+    const rows = Object.keys(EX).map(id => {
+      const x = setupDraft(id), name = esc(EX[id].name);
+      return `<div class="setup-row"><b class="small">${name}</b>
+        <span class="setup-in"><input class="num-in" type="number" inputmode="decimal" min="0" max="500" step="0.5" value="${esc(x.w)}" placeholder="0" data-setup="w" data-id="${id}" aria-label="${T('{0}: вес, кг', [name])}"><span class="xs muted">${T('кг')}</span></span>
+        <span aria-hidden="true">×</span>
+        <span class="setup-in"><input class="num-in" type="number" inputmode="numeric" min="1" max="${SETUP_REPS_MAX}" step="1" value="${esc(x.r)}" placeholder="1" data-setup="r" data-id="${id}" aria-label="${T('{0}: повторы', [name])}"><span class="xs muted">${T('повт.')}</span></span>
+        <span class="setup-out xs" data-setup-out="${id}" aria-live="polite">${esc(setupOut(id))}</span></div>`;
+    }).join('');
+    const pct = TM_PCTS.map(p => `<button data-action="setup-pct" data-id="${p}" aria-pressed="${p === setupPct()}">TM ${Math.round(p * 100)}%<small>${p === 0.9 ? T('классика 5/3/1') : T('мягче, для возврата')}</small></button>`).join('');
+    return `${rows}<div class="seg-switch setup-pct" role="group" aria-label="${T('Доля TM от 1ПМ')}">${pct}</div>`;
+  }
+  function setupCard() {
+    if (BAR_ONLY || state.setupDone || state.session) return '';
+    return `<article class="card setup-card"><h3>${T('Твои стартовые веса')}</h3>
+      <p class="small">${T('Введи для каждого движения вес и сколько раз ты его поднимаешь в одном подходе. Приложение посчитает максимум на 1 повтор (1ПМ) и тренировочный максимум (TM) — от него считаются все веса программы.')}</p>
+      ${setupForm()}
+      <p class="xs muted">${T('Повторы от 1 до 10, точнее всего 3–5 чистых повторов без отказа. Пустое поле — для движения останется текущий TM.')}</p>
+      <button class="btn primary block" data-action="setup-save">${T('Сохранить и посчитать веса')}</button>
+      <button class="btn ghost block" data-action="setup-skip">${T('Пропустить, оставить стандартные')}</button></article>`;
+  }
+  function setupSave() {
+    if (state.session) { toast(T('Сначала закончи или отмени тренировку')); return; }
+    const got = {};
+    if (Object.keys(EX).some(id => num(setupDraft(id).w) > 0 && Math.round(num(setupDraft(id).r, 1)) > SETUP_REPS_MAX)) { toast(T('повторов не больше {0}', [SETUP_REPS_MAX])); return; }
+    Object.keys(EX).forEach(id => { const m = est1rm(setupDraft(id).w, setupDraft(id).r); if (m > 0) got[id] = m; });
+    if (!Object.keys(got).length) { toast(T('Введи вес хотя бы для одного движения')); return; }
+    if (state.setupDone) {
+      if (!confirm(T('Пересчитать TM от введённых максимумов? История тренировок сохранится. Совет: сначала сделай резервную копию.'))) return;
+      undoSave('max');
+    }
+    state.tmPct = setupPct();
+    Object.entries(got).forEach(([id, m]) => { state.oneRm[id] = m; state.tm[id] = tmFrom1rm(m); });
+    state.setupDone = true; state.ui.setup = {}; state.lastAdvance = null;
+    save(); render();
+    toast(T('TM: {0}', [Object.keys(got).map(id => `${EX[id].name} ${kg(state.tm[id])}`).join(', ')]));
+  }
+  // Снимок состояния перед сбросом: «Отменить сброс» возвращает его (до следующего сброса)
+  function undoSave(kind) { try { localStorage.setItem(UNDO_KEY, JSON.stringify({ kind, at: Date.now(), state })); } catch (e) { /* нет места — сброс без отмены */ } }
+  function undoInfo() { try { const u = JSON.parse(localStorage.getItem(UNDO_KEY) || 'null'); return isObj(u) && isObj(u.state) ? u : null; } catch (e) { return null; } }
+  const RESET_NAMES = { program: 'программа заново', weights: 'веса к максимумам', settings: 'настройки', max: 'новые максимумы' };
+  function resetRun(kind) {
+    if (state.session) { toast(T('Сначала закончи или отмени тренировку')); return; }
+    if (kind === 'weights' && !Object.values(state.oneRm).some(v => v > 0)) { toast(T('Сначала введи максимумы в карточке «Стартовые максимумы»')); return; }
+    const ask = {
+      program: T('Начать программу заново с недели 1? TM и история тренировок останутся, начнётся новый 12-недельный цикл.'),
+      weights: T('Вернуть TM к {0}% от сохранённых максимумов и сбросить авто-поправки ассистенса? История останется.', [Math.round(state.tmPct * 100)]),
+      settings: T('Сбросить настройки (таймеры, схема, разминка, растяжка, мини-плеер, выбор ассистенса)? Тренировки, TM, имя и язык останутся.'),
+    }[kind];
+    if (!confirm(`${ask}\n\n${T('Совет: сначала сделай резервную копию (кнопка «Экспорт резервной копии»). Этот сброс можно отменить здесь же.')}`)) return;
+    undoSave(kind);
+    if (kind === 'program') {
+      if (state.logs.some(l => l.cycle === state.cycle)) state.cycle += 1;
+      state.week = 1; state.workout = 'A'; state.lastAdvance = null;
+      toast(T('Цикл {0}: неделя 1', [state.cycle]));
+    } else if (kind === 'weights') {
+      Object.keys(EX).forEach(id => { if (state.oneRm[id] > 0) state.tm[id] = tmFrom1rm(state.oneRm[id]); });
+      state.assistProg = {}; state.lastAdvance = null;
+      toast(T('Веса пересчитаны от максимумов'));
+    } else if (kind === 'settings') {
+      const D = clone(DEFAULTS);
+      ['timers', 'scheme', 'warm', 'stretchLevel', 'music', 'autoAssist', 'selected', 'readiness'].forEach(k => { state[k] = D[k]; });
+      toast(T('Настройки сброшены'));
+    }
+    save(); render();
+  }
+  function resetUndo() {
+    const u = undoInfo(); if (!u) return;
+    if (state.session) { toast(T('Сначала закончи или отмени тренировку')); return; }
+    state = migrate(u.state); localStorage.removeItem(UNDO_KEY);
+    save(); render(); toast(T('Сброс отменён'));
+  }
+
   function newCycle() {
     if (!confirm(T('Начать новый 12-недельный цикл? История сохранится.'))) return;
     state.cycle += 1; state.week = 1; state.workout = 'A'; state.lastAdvance = null;
@@ -2185,7 +2300,7 @@
   }
   function renderToday() {
     const day = state.session ? state.session.workout : state.workout;
-    let html = disclaimerCard() + nameCard() + (state.session ? '' : renderReminders(null)) + renderReadinessCard() + warmCard() + renderWeekCard();
+    let html = disclaimerCard() + nameCard() + setupCard() + (state.session ? '' : renderReminders(null)) + renderReadinessCard() + warmCard() + renderWeekCard();
     if (!state.session) {
       const wk = weekForWorkout(state, day);
       if (day === 'C' || !DAYS[day].lifts.length) html += `<article class="card"><p class="small muted">${day === 'C' ? T('День C — восстановление и ОФП. Он не обязателен для закрытия недели.') : `${T('План: {0}. Нажмите «Начать», чтобы отмечать подходы.', [esc(DAYS[day].sub)])}`}</p></article>`;
@@ -2251,7 +2366,9 @@
       </article>
       ${schemeCard}
       <article class="card"><h3>${T('Тренировочный максимум (TM)')}</h3><div class="tm-list">${tm}</div>
-        <p class="xs muted">${T('Шаг 2,5 кг. Изменения применяются сразу.')}</p></article>`;
+        <p class="xs muted">${T('Шаг 2,5 кг. Изменения применяются сразу.')}</p>
+        <p class="xs muted">${T('TM — тренировочный максимум: {0}% от максимума на 1 повтор (1ПМ). От него считаются все веса программы.', [Math.round(state.tmPct * 100)])}</p>
+        <button class="btn block" data-action="setup-open">${T('Ввести свои максимумы')}</button></article>`;
   }
 
   function renderBwProgress() {
@@ -2688,6 +2805,12 @@
         <p class="xs muted">${T('Импорт принимает файлы версий 2–9.')}</p>
         <a class="btn block" href="privacy.html?lang=${LANG}" target="_blank" rel="noopener">${T('Политика конфиденциальности')}</a>
       </article>
+      <article class="card" id="setup-max"><h3>${T('Стартовые максимумы')}</h3>
+        <p class="small muted">${T('Вес × повторы для каждого движения. Из них считается 1ПМ, а TM = {0}% от него.', [Math.round(state.tmPct * 100)])}</p>
+        ${setupForm()}
+        <button class="btn primary block" data-action="setup-save">${T('Пересчитать TM от максимумов')}</button>
+        <p class="xs muted">${T('Сейчас TM: {0}. Поменять по одному можно во вкладке «План».', [Object.keys(EX).map(id => `${esc(EX[id].name)} ${kg(state.tm[id])}`).join(', ')])}</p>
+      </article>
       <article class="card"><h3>${T('Таймеры отдыха')}</h3>
         <label class="switch"><span>${T('Запускать таймер, когда отмечаю подход ✓')}</span><input type="checkbox" data-action="t-on" ${state.timers.on ? 'checked' : ''}></label>
         <label class="switch"><span>${T('Сигнал и вибрация в конце')}</span><input type="checkbox" data-action="t-sound" ${state.timers.sound ? 'checked' : ''}></label>
@@ -2715,8 +2838,19 @@
         })()}
         <button class="btn block" data-action="auto-reset">${T('Сбросить поправки')}</button>
       </article>
+      <article class="card reset-list" id="reset-card"><h3>${T('Сброс')}</h3>
+        <p class="xs muted">${T('Перед сбросом лучше сделать резервную копию (кнопка «Экспорт резервной копии» выше). Каждый сброс спросит подтверждение, и его можно отменить здесь же.')}</p>
+        <button class="btn block" data-action="reset-program">${T('Начать программу заново')}</button>
+        <p class="xs muted">${T('С недели 1, новый 12-недельный цикл. TM и история остаются.')}</p>
+        <button class="btn block" data-action="reset-weights">${T('Вернуть веса к стартовым максимумам')}</button>
+        <p class="xs muted">${Object.values(state.oneRm).some(v => v > 0) ? T('TM снова = {0}% от сохранённых 1ПМ, авто-поправки ассистенса обнуляются.', [Math.round(state.tmPct * 100)]) : T('Сначала введи максимумы в карточке выше.')}</p>
+        <button class="btn block" data-action="reset-settings">${T('Сбросить настройки')}</button>
+        <p class="xs muted">${T('Таймеры, схема, разминка, растяжка, мини-плеер — по умолчанию. Тренировки, TM, имя и язык остаются.')}</p>
+        ${(() => { const u = undoInfo(); return u ? `<button class="btn primary block" data-action="reset-undo">${T('Отменить сброс: {0}', [T(RESET_NAMES[u.kind] || RESET_NAMES.settings)])}</button><p class="xs muted">${T('Сброс сделан {0}.', [fmtDate(u.at)])}</p>` : ''; })()}
+      </article>
       <article class="card"><h3>${T('Опасная зона')}</h3>
-        <button class="btn danger block" data-action="reset">${T('Удалить всю историю на устройстве')}</button></article>
+        <button class="btn danger block" data-action="reset">${T('Удалить всю историю на устройстве')}</button>
+        <p class="xs muted">${T('Удаляет всё на этом устройстве. При следующем запуске приложение снова попросит стартовые максимумы.')}</p></article>
       ${loaded.migratedFrom ? `<p class="xs muted">${T('Данные перенесены из {0}; прежняя копия сохранена в браузере.', [esc(loaded.migratedFrom)])}</p>` : ''}
       <p class="xs muted" style="text-align:center">${T('Версия {0}', [APP_VERSION])}</p>`;
   }
@@ -3175,6 +3309,18 @@
         break;
       }
       case 'tm': state.tm[id] = Math.max(0, round(num(state.tm[id]) + d * 2.5)); break;
+      case 'setup-save': return setupSave();
+      case 'setup-skip': state.setupDone = true; state.ui.setup = {}; save(); render(); toast(T('Оставил стандартные веса. Ввести максимумы можно в «Ещё».')); return;
+      case 'setup-pct': if (TM_PCTS.includes(Number(id))) state.ui.setup.pct = Number(id); break;
+      case 'setup-open': {
+        state.tab = 'more'; save(); render();
+        const c = $('setup-max'); if (c) { c.scrollIntoView({ block: 'start' }); const i = c.querySelector('input'); if (i) i.focus({ preventScroll: true }); }
+        return;
+      }
+      case 'reset-program': return resetRun('program');
+      case 'reset-weights': return resetRun('weights');
+      case 'reset-settings': return resetRun('settings');
+      case 'reset-undo': return resetUndo();
       case 'auto-reset': {
         if (!confirm(T('Сбросить все авто-поправки ассистенса? Веса вернутся к расчёту от TM.'))) return;
         state.assistProg = {}; save(); render(); toast(T('Поправки сброшены')); return;
@@ -3281,7 +3427,7 @@
       case 'import': $('import-file').click(); return;
       case 'reset': {
         if (!confirm(T('Удалить всю историю и настройки на этом устройстве?'))) return;
-        localStorage.removeItem(KEY); LEGACY_KEYS.forEach(k => localStorage.removeItem(k));
+        localStorage.removeItem(KEY); localStorage.removeItem(UNDO_KEY); LEGACY_KEYS.forEach(k => localStorage.removeItem(k));
         state = clone(DEFAULTS); save(); render(); toast(T('Данные удалены')); return;
       }
       default: return;
@@ -3294,6 +3440,12 @@
     const el = e.target;
     if (el.dataset.draft) { state.ui.bwMaxDraft[el.dataset.draft] = el.value; save(); return; }
     if (el.dataset.fb) { state.ui.fb[el.dataset.fb] = el.value.slice(0, 1000); save(); return; }
+    if (el.dataset.setup && EX[el.dataset.id]) {
+      const sid = el.dataset.id; state.ui.setup[sid] = { ...setupDraft(sid), [el.dataset.setup]: el.value.slice(0, 8) }; save();
+      document.querySelectorAll(`[data-setup-out="${sid}"]`).forEach(o => { o.textContent = setupOut(sid); });
+      document.querySelectorAll(`[data-setup="${el.dataset.setup}"][data-id="${sid}"]`).forEach(o => { if (o !== el) o.value = el.value; });
+      return;
+    }
     if (el.dataset.wtest) { const b = state.bw.active; state.ui.wTest[b] = { ...(state.ui.wTest[b] || {}), [el.dataset.wtest]: el.value }; save(); return; }
     if (el.dataset.action === 'bw-reps' && state.bw.session) {
       const z = state.bw.session.sets[Number(el.dataset.i)];
@@ -3495,7 +3647,7 @@
   });
 
   // Для автотестов
-  window.__tracker = { ytParse, get mp() { return mp; }, mpPlay, mpMin, mpResume, mpClose, mpWake, mpErr, get wakeLock() { return wakeLock; }, MUS_LOAD, MUS_NAMES, MUS_LEVELS, musFor, musSvg, musBlock, get state() { return state; }, get flow() { return flow; }, workoutSummary, warmList, stretchList, WARM_MOVES, STRETCHES, STRETCH_LEVELS, openFlow, closeFlow, flowTick, plannedSets, SCHEMES, PAIN_AREAS, readinessFactor, blockProgression, T, MISS, I18N_KEYS, LANGS, wEvaluate, wPlan, wWarmup, epley, floorStep, eqLoads, fitDown, stepUp, stepDown, eqCombo, setMixed, bwTestDue, backupDue, renderReminders, techFor, figFor, renderBwProgress, BW_W, BW_PROGRAMS, TECH, FIG, figSvg, openTech, closeTech, wSwitchHint, wCurLoad, bwDays, bwFinish, bwStart, applyLang, weekComplete: (w) => weekComplete(state, state.cycle, w), cycleStats: () => cycleStats(state), bwPlan, ladderTop, ladderBase, armstrongT, evaluateAssist, assistPlan, assistTarget, ASSISTS, AUTO, fivePlan, FIVE_DAYS, startRest, stopRest, extendRest };
+  window.__tracker = { est1rm, tmFrom1rm, setupOut, undoInfo, ytParse, get mp() { return mp; }, mpPlay, mpMin, mpResume, mpClose, mpWake, mpErr, get wakeLock() { return wakeLock; }, MUS_LOAD, MUS_NAMES, MUS_LEVELS, musFor, musSvg, musBlock, get state() { return state; }, get flow() { return flow; }, workoutSummary, warmList, stretchList, WARM_MOVES, STRETCHES, STRETCH_LEVELS, openFlow, closeFlow, flowTick, plannedSets, SCHEMES, PAIN_AREAS, readinessFactor, blockProgression, T, MISS, I18N_KEYS, LANGS, wEvaluate, wPlan, wWarmup, epley, floorStep, eqLoads, fitDown, stepUp, stepDown, eqCombo, setMixed, bwTestDue, backupDue, renderReminders, techFor, figFor, renderBwProgress, BW_W, BW_PROGRAMS, TECH, FIG, figSvg, openTech, closeTech, wSwitchHint, wCurLoad, bwDays, bwFinish, bwStart, applyLang, weekComplete: (w) => weekComplete(state, state.cycle, w), cycleStats: () => cycleStats(state), bwPlan, ladderTop, ladderBase, armstrongT, evaluateAssist, assistPlan, assistTarget, ASSISTS, AUTO, fivePlan, FIVE_DAYS, startRest, stopRest, extendRest };
 })();
 </script>
 </body>
