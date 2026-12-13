@@ -798,9 +798,10 @@ console.log('12. v10.5: украинский и глобус');
   ok(d.querySelector('#setup-max [data-setup="w"][data-id="squat"]').value === '116.5', 'в «Ещё» поля заполнены сохранёнными 1ПМ');
   // 85% и пересчёт с отменой
   c('[data-action="setup-pct"][data-id="0.85"]');
-  ok(st().tmPct === 0.85, 'выбрано 85%');
+  ok(st().tmPct === 0.9 && /TM 100/.test(d.querySelector('#setup-max [data-setup-out="squat"]').textContent), '85% пока только в подсказке, TM ещё не тронут');
   c('[data-action="setup-save"]');
   ok(st().tm.squat === 100 && st().tm.bench === 67.5 && tr.undoInfo() && tr.undoInfo().kind === 'max', 'пересчёт при 85%: присед 100, жим 67,5; можно отменить');
+  ok(st().tmPct === 0.85, '85% сохранён вместе с пересчётом');
   ok(!!d.querySelector('[data-action="reset-undo"]'), 'кнопка «Отменить сброс» появилась');
   c('[data-action="reset-undo"]');
   ok(st().tm.squat === 105 && st().tmPct === 0.9 && !tr.undoInfo(), 'отмена вернула TM 105 и 90%');

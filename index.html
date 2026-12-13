@@ -1794,6 +1794,8 @@
      ===================================================================== */
   const est1rm = (w, r) => { w = num(w); r = Math.round(num(r, 1)) || 1; if (!(w > 0) || r < 1 || r > SETUP_REPS_MAX) return 0; return Math.round((r === 1 ? w : epley(w, r)) * 2) / 2; };
   const tmFrom1rm = (m, pct = state.tmPct) => round(m * pct);
+  // выбранный в форме процент применяется только при сохранении (до этого — черновик)
+  const setupPct = () => (TM_PCTS.includes(Number(state.ui.setup.pct)) ? Number(state.ui.setup.pct) : state.tmPct);
   function setupDraft(id) {
     const x = state.ui.setup[id] || {}, m = state.oneRm[id];
     return { w: x.w != null ? String(x.w) : (m ? String(m) : ''), r: x.r != null ? String(x.r) : (m ? '1' : '') };
@@ -1803,7 +1805,7 @@
     if (!(num(x.w) > 0)) return T('пусто — останется TM {0} кг', [kg(state.tm[id])]);
     if (r > SETUP_REPS_MAX) return T('повторов не больше {0}', [SETUP_REPS_MAX]);
     const m = est1rm(x.w, x.r);
-    return T('1ПМ ≈ {0} кг → TM {1} кг', [kg(m), kg(tmFrom1rm(m))]);
+    return T('1ПМ ≈ {0} кг → TM {1} кг', [kg(m), kg(tmFrom1rm(m, setupPct()))]);
   }
   function setupForm() {
     const rows = Object.keys(EX).map(id => {
@@ -1814,7 +1816,7 @@
         <span class="setup-in"><input class="num-in" type="number" inputmode="numeric" min="1" max="${SETUP_REPS_MAX}" step="1" value="${esc(x.r)}" placeholder="1" data-setup="r" data-id="${id}" aria-label="${T('{0}: повторы', [name])}"><span class="xs muted">${T('повт.')}</span></span>
         <span class="setup-out xs" data-setup-out="${id}" aria-live="polite">${esc(setupOut(id))}</span></div>`;
     }).join('');
-    const pct = TM_PCTS.map(p => `<button data-action="setup-pct" data-id="${p}" aria-pressed="${p === state.tmPct}">TM ${Math.round(p * 100)}%<small>${p === 0.9 ? T('классика 5/3/1') : T('мягче, для возврата')}</small></button>`).join('');
+    const pct = TM_PCTS.map(p => `<button data-action="setup-pct" data-id="${p}" aria-pressed="${p === setupPct()}">TM ${Math.round(p * 100)}%<small>${p === 0.9 ? T('классика 5/3/1') : T('мягче, для возврата')}</small></button>`).join('');
     return `${rows}<div class="seg-switch setup-pct" role="group" aria-label="${T('Доля TM от 1ПМ')}">${pct}</div>`;
   }
   function setupCard() {
@@ -1836,6 +1838,7 @@
       if (!confirm(T('Пересчитать TM от введённых максимумов? История тренировок сохранится. Совет: сначала сделай резервную копию.'))) return;
       undoSave('max');
     }
+    state.tmPct = setupPct();
     Object.entries(got).forEach(([id, m]) => { state.oneRm[id] = m; state.tm[id] = tmFrom1rm(m); });
     state.setupDone = true; state.ui.setup = {}; state.lastAdvance = null;
     save(); render();
@@ -3308,7 +3311,7 @@
       case 'tm': state.tm[id] = Math.max(0, round(num(state.tm[id]) + d * 2.5)); break;
       case 'setup-save': return setupSave();
       case 'setup-skip': state.setupDone = true; state.ui.setup = {}; save(); render(); toast(T('Оставил стандартные веса. Ввести максимумы можно в «Ещё».')); return;
-      case 'setup-pct': if (TM_PCTS.includes(Number(id))) state.tmPct = Number(id); break;
+      case 'setup-pct': if (TM_PCTS.includes(Number(id))) state.ui.setup.pct = Number(id); break;
       case 'setup-open': {
         state.tab = 'more'; save(); render();
         const c = $('setup-max'); if (c) { c.scrollIntoView({ block: 'start' }); const i = c.querySelector('input'); if (i) i.focus({ preventScroll: true }); }
