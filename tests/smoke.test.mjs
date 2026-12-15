@@ -216,7 +216,9 @@ if (vge('10.1')) {
   const { w, d, errors } = boot();
   click(w, d.querySelector('[data-action="lang"][data-lang="ru"]'));
   ok(/color-scheme:\s*light;/.test(html) && !/prefers-color-scheme: dark\)\s*\{\s*:root/.test(html), 'тема всегда светлая');
-  ok($$(d, '.tabbar [data-tab]').length === 5, '5 вкладок: ' + $$(d, '.tabbar [data-tab]').map(b => b.textContent.trim()).join(', '));
+  // v10.12: шестая вкладка «Статика»
+  const nTabs = vge('10.12') ? 6 : 5;
+  ok($$(d, '.tabbar [data-tab]').length === nTabs, nTabs + ' вкладок: ' + $$(d, '.tabbar [data-tab]').map(b => b.textContent.trim()).join(', '));
   ok(d.querySelector('.tabbar [data-tab="bar"] span').textContent === 'Турник', 'вкладка «Турник»');
   ok(d.querySelector('#title .wk-big').textContent === '1', 'крупный номер недели');
   ok($$(d, '#panel-today .lift-card').length === 2, 'на «Сегодня» карточка на каждое движение');
@@ -872,6 +874,151 @@ console.log('12. v10.5: украинский и глобус');
   // «Турник»: карточки нет
   const b = boot('?app=bar'); click(b.w, b.d.querySelector('[data-tab="today"]'));
   ok(!b.d.querySelector('.setup-card'), '«Турник»: без карточки стартовых весов');
+  b.w.close();
+}
+
+// ---------- 19. v10.12: «Статика» — изометрия с таймером ----------
+if (vge('10.12')) {
+  console.log('19. v10.12: «Статика» — изометрия, таймер, звонки, +5 с');
+  const { w, d, errors } = boot();
+  const tr = w.__tracker, st = () => tr.state, c = s => click(w, d.querySelector(s));
+  const change = (s, v) => { const el = d.querySelector(s); el.checked = v; el.dispatchEvent(new w.Event('change', { bubbles: true })); };
+  click(w, d.querySelector('[data-action="lang"][data-lang="ru"]'));
+  const ids = Object.keys(tr.ISO_EX);
+  ok(ids.length >= 6, `упражнений не меньше 6: ${ids.length}`);
+  ok(Object.values(tr.ISO_EX).filter(e => e.src.length && /^[0-9]{7,8}$/.test(String(e.src[0][1]))).length >= 6, 'у 6+ упражнений есть источники PubMed');
+  ok(Object.values(tr.ISO_EX).every(e => tr.ISO_LEVELS[e.lvl] && e.ev && e.cue && e.harder && e.start % 5 === 0 && e.cap % 5 === 0 && e.start <= e.cap), 'у каждого упражнения уровень доказательств, подсказки и цель кратна 5');
+  // звуки удержания
+  const plan = tr.isoPlan(30, { bells: true, marks: true }, 20);
+  ok(plan.filter(e => e.k === 'tick').map(e => e.t).join() === '-3,-2,-1' && plan.some(e => e.k === 'go' && e.t === 0), '3 тика подготовки и старт');
+  ok(plan.filter(e => e.k === 'bell').map(e => e.t).join() === '25,26,27,28,29', 'последние 5 с до цели — звонок каждую секунду');
+  ok(plan.filter(e => e.k === 'gong').map(e => e.t).join() === '30', 'гонг на цели');
+  ok(plan.filter(e => e.k === 'mark').map(e => e.t).join() === '35,40,45,50', 'после цели — звонок каждые +5 с');
+  ok(!tr.isoPlan(30, { bells: false, marks: false }).some(e => e.k === 'bell' || e.k === 'mark'), 'звонки и метки выключаются');
+  ok(tr.isoPlan(5, { bells: true, marks: false }).filter(e => e.k === 'bell').map(e => e.t).join() === '1,2,3,4', 'короткая цель: звонки с 1-й секунды');
+  // вкладка
+  c('[data-tab="iso"]');
+  ok(st().tab === 'iso' && !d.getElementById('panel-iso').hidden, 'вкладка «Статика» открывается');
+  ok($$(d, '[data-action="iso-ex"]').length === ids.length, 'список упражнений на вкладке');
+  ok(d.querySelector('#panel-iso .iso-fig svg') && d.querySelector('#panel-iso a[href^="https://pubmed.ncbi.nlm.nih.gov/"]'), 'фигурка и ссылки на PubMed');
+  // цель ±5
+  c('[data-action="iso-ex"][data-id="plank"]');
+  ok(st().iso.active === 'plank', 'выбор упражнения');
+  c('[data-action="iso-t"][data-delta="1"]');
+  ok(tr.isoT('plank') === 25, `цель +5 с: ${tr.isoT('plank')}`);
+  for (let i = 0; i < 10; i++) c('[data-action="iso-t"][data-delta="-1"]');
+  ok(tr.isoT('plank') === 5, 'цель не меньше 5 с');
+  for (let i = 0; i < 40; i++) c('[data-action="iso-t"][data-delta="1"]');
+  ok(tr.isoT('plank') === tr.ISO_EX.plank.cap, 'цель не больше потолка');
+  // полное упражнение: все удержания ≥ цели → +5 с
+  c('[data-action="iso-ex"][data-id="wallsit"]');
+  const t0 = tr.isoT('wallsit');
+  const hold = sec => { const s = st().iso.session; s.hold.at = Date.now() - sec * 1000 - 300; c('[data-action="iso-stop"]'); };
+  c('[data-action="iso-start"]');
+  ok(st().iso.session && st().iso.session.hold && d.getElementById('iso-clock'), 'старт: идёт удержание, часы на экране');
+  ok(d.querySelector('[data-action="iso-ex"][data-id="plank"]').disabled, 'во время упражнения другое не выбрать');
+  c('[data-action="iso-stop"]');
+  ok(st().iso.session.sets.length === 0 && !st().iso.session.hold, 'стоп во время подготовки — удержание не записано');
+  c('[data-action="iso-hold"]'); hold(t0 + 1);
+  ok(st().iso.session.sets[0] === t0 + 1, `записано удержание ${st().iso.session.sets[0]} с`);
+  ok(st().rest && st().rest.total === tr.ISO_EX.wallsit.rest, 'после удержания — таймер отдыха');
+  ok(/2 из 4/.test(d.querySelector('[data-action="iso-hold"]').textContent), 'кнопка следующего удержания: 2 из 4');
+  for (let i = 0; i < 3; i++) { c('[data-action="iso-hold"]'); hold(t0 + i); }
+  ok(!st().iso.session, 'после последнего удержания упражнение завершено');
+  ok(tr.isoT('wallsit') === t0 + 5, `все удержания ≥ цели → цель +5 с (${t0} → ${tr.isoT('wallsit')})`);
+  ok(st().iso.logs[0] && st().iso.logs[0].ex === 'wallsit' && st().iso.logs[0].up && st().iso.logs[0].sets.length === 4, 'запись в истории');
+  ok(!st().rest, 'отдых закрыт после завершения');
+  ok(d.querySelector('#panel-iso .mini-list'), 'история видна на вкладке');
+  // недотянул → цель та же
+  const t1 = tr.isoT('wallsit');
+  c('[data-action="iso-start"]'); hold(t1);
+  for (let i = 0; i < 3; i++) { c('[data-action="iso-hold"]'); hold(i === 1 ? t1 - 3 : t1); }
+  ok(tr.isoT('wallsit') === t1 && !st().iso.logs[0].up, 'одно удержание короче цели → цель остаётся');
+  // досрочное завершение
+  c('[data-action="iso-start"]'); hold(t1 + 10); c('[data-action="iso-finish"]');
+  ok(!st().iso.session && tr.isoT('wallsit') === t1 && st().iso.logs[0].sets.length === 1, '«Завершить» раньше — запись есть, цель та же');
+  // потолок
+  st().iso.ex.bridge = { target: tr.ISO_EX.bridge.cap }; c('[data-action="iso-ex"][data-id="bridge"]');
+  c('[data-action="iso-start"]'); hold(tr.ISO_EX.bridge.cap + 2);
+  for (let i = 0; i < 2; i++) { c('[data-action="iso-hold"]'); hold(tr.ISO_EX.bridge.cap); }
+  ok(tr.isoT('bridge') === tr.ISO_EX.bridge.cap && !st().iso.logs[0].up, 'на потолке цель не растёт');
+  // по сторонам
+  c('[data-action="iso-ex"][data-id="splitHold"]');
+  ok(tr.isoHolds('splitHold') === 6, 'упражнение по сторонам: 3 × 2 удержания');
+  c('[data-action="iso-start"]'); hold(5);
+  ok(st().rest && st().rest.total === 10 && /правая/.test(d.querySelector('[data-action="iso-hold"]').textContent), 'после левой — 10 с и правая сторона');
+  c('[data-action="iso-hold"]'); hold(5);
+  ok(st().rest && st().rest.total === tr.ISO_EX.splitHold.rest && /левая/.test(d.querySelector('[data-action="iso-hold"]').textContent), 'после пары — полный отдых');
+  c('[data-action="iso-finish"]');
+  // боль по зонам
+  st().readiness.pain.knee = 4; c('[data-tab="iso"]'); c('[data-action="iso-ex"][data-id="wallsit"]');
+  ok(d.querySelector('#panel-iso .notice.warn'), 'боль в колене → предупреждение у пристенного приседа');
+  st().readiness.pain.knee = 0;
+  // экран не гаснет во время упражнения
+  c('[data-action="iso-start"]');
+  ok(/state\.iso\.session/.test(html.match(/async function mpWake[\s\S]*?\n  }/)[0]), 'mpWake учитывает упражнение «Статики»');
+  // выключить вкладку нельзя во время упражнения
+  c('[data-tab="more"]'); change('[data-action="iso-on"]', false);
+  ok(st().iso.on === true, 'во время упражнения вкладку не выключить');
+  c('[data-tab="iso"]'); c('[data-action="iso-stop"]'); c('[data-action="iso-finish"]');
+  // настройки
+  c('[data-tab="more"]');
+  ok(d.getElementById('iso-settings'), 'карточка настроек «Статика»');
+  change('[data-action="iso-bells"]', false); change('[data-action="iso-silent"]', true);
+  ok(!st().iso.bells && st().iso.silent, 'переключатели звонков и беззвучного режима');
+  change('[data-action="iso-on"]', false);
+  ok(!st().iso.on && d.querySelector('.tabbar [data-tab="iso"]').hidden, 'вкладку можно скрыть');
+  st().tab = 'iso'; c('[data-tab="more"]');
+  change('[data-action="iso-on"]', true);
+  ok(!d.querySelector('.tabbar [data-tab="iso"]').hidden && d.querySelector('.tabbar .inner').classList.contains('six'), 'вкладка снова видна, 6 вкладок');
+  c('[data-action="iso-test"]');
+  ok(errors.length === 0, 'проверка звука без ошибок');
+  // сброс настроек возвращает переключатели, но не цели и историю
+  const logs = st().iso.logs.length, tw = tr.isoT('wallsit');
+  c('[data-action="reset-settings"]');
+  ok(st().iso.bells && !st().iso.silent && st().iso.logs.length === logs && tr.isoT('wallsit') === tw, 'сброс настроек: звонки по умолчанию, цели и история на месте');
+  // сохранение и перезапуск
+  const saved = w.localStorage.getItem('silovoy-kontur-v5');
+  const r1 = boot('', { 'silovoy-kontur-v5': saved });
+  ok(r1.w.__tracker.isoT('wallsit') === tw && r1.w.__tracker.state.iso.logs.length === logs, 'после перезапуска цели и история на месте');
+  r1.w.close();
+  const bad = boot('', { 'silovoy-kontur-v5': JSON.stringify({ version: 9, tab: 'iso', iso: { on: false, sound: 'x', active: 'nope', ex: { wallsit: { target: 999 }, plank: { target: 'x' }, nope: { target: 20 } }, logs: [{ ex: 'nope', sets: [1] }, { ex: 'hang', sets: [20, 'x', -5], target: 21 }, 'junk'], session: { ex: 'bridge', target: 7, sets: [1, 2, 3, 4, 5], hold: { at: 1 } } } }) });
+  const bi = bad.w.__tracker.state.iso;
+  ok(bi.on === false && bi.sound === true && bi.active === 'wallsit' && bi.ex.wallsit.target === 120 && !bi.ex.plank && !bi.ex.nope, 'испорченные настройки и цели чинятся');
+  ok(bi.logs.length === 1 && bi.logs[0].sets.join() === '20,0,0' && bi.logs[0].target === 20, 'испорченная история чинится');
+  ok(bi.session && bi.session.sets.length === 3 && bi.session.target === 5 && bi.session.hold === null, 'незавершённое упражнение переносится, старое удержание сбрасывается');
+  ok(bad.w.__tracker.state.tab === 'today', 'скрытая вкладка не открывается при запуске');
+  ok(bad.errors.length === 0, 'испорченные данные без ошибок JS: ' + bad.errors.join(' | '));
+  bad.w.close();
+  // переводы: все экраны «Статики»
+  for (const lang of ['uk', 'en', 'he', 'ar']) {
+    tr.MISS.clear();
+    click(w, d.getElementById('lang-btn')); c(`[data-action="lang"][data-lang="${lang}"]`);
+    c('[data-tab="iso"]');
+    for (const k of ids) c(`[data-action="iso-ex"][data-id="${k}"]`);
+    c('[data-action="iso-ex"][data-id="sidePlank"]'); st().readiness.pain.back = 5; c('[data-tab="iso"]');
+    c('[data-action="iso-start"]');
+    const pIso = () => d.getElementById('panel-iso').textContent;
+    let txt = pIso();
+    for (const sec of [-1, 3, 13, 15, 16, 40]) { st().iso.session.hold.at = Date.now() - sec * 1000; tr.renderIso(); txt += pIso(); }
+    st().iso.session.hold.at = Date.now() - 16000; c('[data-action="iso-stop"]'); txt += pIso();
+    c('[data-action="iso-hold"]'); st().iso.session.hold.at = Date.now() - 16000; c('[data-action="iso-stop"]'); txt += pIso();
+    c('[data-action="iso-finish"]'); txt += pIso();
+    st().readiness.pain.back = 0; st().iso.sound = false; c('[data-tab="iso"]'); txt += pIso(); st().iso.sound = true;
+    c('[data-tab="more"]'); txt += d.getElementById('iso-settings').textContent;
+    for (const k of ['Удержание отменено', 'Удержания не записаны', 'Отлично! Следующая цель: {0} с', 'Цель {0} с — потолок. Дальше усложняй: {1}', 'Цель остаётся {0} с', 'Звук выключен — включи «Звук и вибрация»', 'Последние 5 с, гонг на цели, затем звонок +5 с', 'Звук недоступен в этом браузере', 'Сначала заверши текущее упражнение', 'Сначала заверши упражнение в «Статике»', 'Удержание остановлено: прошло больше 3 мин сверх цели', 'Другая сторона', 'Отдых · {0}', 'Статика.', 'Удержания без движения: пристенный присед, планки, мост, вис и другие. Таймер считает секунды, звонит последние 5 с до цели и гонгом на цели. Удержал все подходы — цель +5 с.']) tr.T(k);
+    const miss = [...tr.MISS];
+    ok(miss.length === 0, `${lang}: «Статика» переведена: ` + miss.join(' | '));
+    ok(lang === 'uk' ? !/[ыэъёЫЭЪЁ]/.test(txt) : !/[а-яА-ЯёЁ]/.test(txt), `${lang}: экраны «Статики» без русского текста`);
+    ok(d.querySelector('.tabbar [data-tab="iso"] span').textContent !== 'Статика' || lang === 'uk', `${lang}: вкладка переведена`);
+  }
+  click(w, d.getElementById('lang-btn')); c('[data-action="lang"][data-lang="ru"]');
+  ok(errors.length === 0, 'v10.12: нет ошибок JS: ' + errors.join(' | '));
+  w.close();
+  // отдельное приложение «Турник»: вкладка тоже есть
+  const b = boot('?app=bar'); click(b.w, b.d.querySelector('[data-tab="iso"]'));
+  ok(b.d.getElementById('panel-iso').textContent.length > 100 && b.d.querySelector('.tabbar .inner').querySelectorAll('.tab:not([hidden])').length === 5, '«Турник»: вкладка «Статика» есть, всего 5 вкладок');
+  ok(b.errors.length === 0, '«Турник»: нет ошибок JS');
   b.w.close();
 }
 

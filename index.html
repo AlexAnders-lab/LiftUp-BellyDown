@@ -214,7 +214,7 @@
       border-top: 1px solid var(--line); padding-bottom: var(--safe-b);
     }
     .tabbar .inner { max-width: 640px; margin: 0 auto; display: grid; grid-template-columns: repeat(6, 1fr); }
-    .bar-only .tabbar .inner { grid-template-columns: repeat(4, 1fr); }
+    .bar-only .tabbar .inner { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 1fr; }
     .bar-only .meter { display: none; }
     .tab { min-height: var(--tab-h); border: 0; background: transparent; color: var(--muted); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 0.8125rem; font-weight: 600; }
     .tab svg { width: 24px; height: 24px; }
@@ -508,9 +508,11 @@
 
     /* Нижние вкладки — текстом, как в макете */
     .tabbar { background: var(--surface); }
-    .tabbar .inner { grid-template-columns: repeat(5, 1fr); }
+    .tabbar .inner { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 1fr; }
     .tab svg { display: none; }
     .tab { font-size: .875rem; font-weight: 600; letter-spacing: 0; }
+    .tab[hidden] { display: none; }
+    .tabbar .inner.six .tab { font-size: .8125rem; }
     .tab[aria-current="page"] { font-weight: 700; }
     /* =====================================================================
        v10.2: «Рельеф» — объёмные карточки и кнопки-клавиши
@@ -577,6 +579,20 @@
     .wf-fig path { stroke: var(--text); stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; fill: none; }
     .wf-fig circle { fill: var(--text); }
     .wf-fig .floor { stroke: var(--line); stroke-width: 3; }
+    /* v10.12: «Статика» */
+    .wf-fig .prop { stroke: var(--muted); stroke-width: 4; stroke-linecap: round; fill: none; }
+    .iso-fig { max-width: 150px; }
+    .iso-chips .chip { flex: 1 1 140px; }
+    .iso-hold { text-align: center; padding: 8px 0 4px; }
+    .iso-clock { font-size: 4.5rem; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+    .iso-hold.lead .iso-clock { color: var(--muted); }
+    .iso-hold.push .iso-clock { color: var(--accent-text); }
+    .iso-hold.done .iso-clock { color: var(--ok); }
+    .iso-meter { height: 8px; border-radius: 99px; background: var(--surface2); overflow: hidden; margin-top: 10px; }
+    .iso-meter span { display: block; height: 100%; width: 0; background: var(--accent); }
+    .iso-sets { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; }
+    .iso-sets .pill.ok { background: var(--accent-soft); color: var(--accent-text); }
+    .iso-src, .iso-how { padding-inline-start: 18px; margin: 6px 0; }
     .wf-player, .wf-cheer { text-align: center; }
     .wf-player h2, .wf-cheer h2 { margin: 6px 0 2px; }
     .wf-timer { font-size: 2.6rem; font-weight: 800; font-variant-numeric: tabular-nums; margin: 4px 0; }
@@ -674,6 +690,7 @@
     <section data-panel="plan" id="panel-plan" hidden></section>
     <section data-panel="progress" id="panel-progress" hidden></section>
     <section data-panel="bar" id="panel-bar" hidden></section>
+    <section data-panel="iso" id="panel-iso" hidden></section>
     <section data-panel="more" id="panel-more" hidden></section>
   </main>
   <div class="footer" id="footer"></div>
@@ -700,6 +717,7 @@
   <button class="tab" data-tab="plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span data-i18n="План">План</span></button>
   <button class="tab" data-tab="bar" data-bw="pullup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 4h18M7 4v5M17 4v5"/><circle cx="12" cy="9" r="2.2"/><path d="M8.5 20l1.5-6.5h4L15.5 20M9 11.5l3 2 3-2"/></svg><span data-i18n="Подтяг.">Подтяг.</span></button>
   <button class="tab" data-tab="bar" data-bw="dips"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9h6M14 9h6M7 9v11M17 9v11"/><circle cx="12" cy="5" r="2"/><path d="M9.5 9.5l2.5 4 2.5-4M12 13.5V18"/></svg><span data-i18n="Брусья">Брусья</span></button>
+  <button class="tab" data-tab="iso"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l2.5 2M10 3h4"/></svg><span data-i18n="Статика">Статика</span></button>
   <button class="tab" data-tab="progress"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 19h16M7 16v-4M12 16V8M17 16v-7"/></svg><span data-i18n="Прогресс">Прогресс</span></button>
   <button class="tab" data-tab="more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M4.2 6.2l2.1 2.1M17.7 15.7l2.1 2.1M2.5 12h3M18.5 12h3M4.2 17.8l2.1-2.1M17.7 8.3l2.1-2.1"/></svg><span data-i18n="Ещё">Ещё</span></button>
 </div></nav>
@@ -709,7 +727,7 @@
 <div class="sheet-wrap" id="flow" hidden><div class="sheet flow" role="dialog" aria-modal="true" aria-labelledby="flow-title" id="flow-body"></div></div>
 <div class="sheet-wrap" id="sheet" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" id="sheet-body"></div></div>
 
-<script src="i18n.js?v=10.11"></script>
+<script src="i18n.js?v=10.12"></script>
 <script>
 (() => {
   'use strict';
@@ -1070,7 +1088,7 @@
     formUrl: '',
     fields: { rating: '', minus: '', add: '', remove: '', meta: '' },
   };
-  const APP_VERSION = '10.11';
+  const APP_VERSION = '10.12';
 
   // Справочники → живые переводы
   loc(EX, ['name']); loc(DAYS, ['title', 'place', 'sub', 'short']); locMap(LEVELS); locMap(SRC);
@@ -1116,6 +1134,64 @@
   loc(SCHEMES, ['sub']); locMap(SCHEMES['5x5'].names); locMap(SCHEMES['3x3'].names); loc(PAIN_AREAS, ['name', 'tip']);
   locMap(BW_SRC); loc(BW_PROGRAMS, ['name', 'sub']); loc(FIVE_DAYS, ['name']);
 
+  /* =====================================================================
+     v10.12: «Статика» — изометрия с таймером удержания и звонками.
+     Цель растёт на +5 с, когда все удержания тренировки не короче цели (практический шаг прогрессии).
+     Звук: 3 тика на подготовку, последние 5 с до цели — звонок каждую секунду, на цели — гонг,
+     дальше тихий звонок каждые +5 с. Доказательства — в ev/src (PubMed), уровень — lvl.
+     ===================================================================== */
+  const ISO_STEP = 5, ISO_LEAD = 3, ISO_OVER = 180, ISO_LOG_MAX = 300;
+  const ISO_LEVELS = { high: 'Сильные доказательства', mid: 'Средние доказательства', low: 'Слабые доказательства', practice: 'Практика тренеров' };
+  const ISO_KIND = { ma: 'мета-анализ', rct: 'РКИ', cochrane: 'Кокрейн-обзор', rev: 'обзор', norms: 'нормы' };
+  const ISO_EX = {
+    wallsit: { name: 'Пристенный присед', sets: 4, rest: 120, start: 30, cap: 120, area: 'knee', lvl: 'high', prop: 'wall',
+      cue: 'Спина и таз прижаты к стене, бёдра почти параллельно полу, колени над стопами.',
+      harder: 'сядь чуть ниже или положи гантель на бёдра',
+      ev: 'Сетевой мета-анализ 270 РКИ: изометрия снижает давление сильнее других видов тренировок, пристенный присед — один из самых сильных вариантов. В исследованиях: 4 × 2 мин, 3 раза в неделю.',
+      src: [['Edwards 2023 · Br J Sports Med', 37491419, 'ma'], ['Baffour-Awuah 2023 · Curr Hypertens Rep', 36853479, 'ma'], ['Cohen 2023 · J Clin Hypertens', 36965163, 'rct']],
+      pose: { H: [28, 50], N: [28, 64], P: [28, 104], LE: [36, 84], LH: [54, 100], RE: [38, 86], RH: [58, 102], LK: [68, 104], LF: [68, 150], RK: [70, 106], RF: [72, 150] } },
+    splitHold: { name: 'Удержание в выпаде', sides: true, sets: 3, rest: 60, start: 20, cap: 45, area: 'knee', lvl: 'low',
+      cue: 'Колено передней ноги над стопой, угол около 90°, корпус прямо, вес на передней пятке.',
+      harder: 'возьми гантели или поставь заднюю ногу на скамью',
+      ev: 'Небольшие РКИ: изометрия бедра 5 × 45 с уменьшала боль в сухожилии надколенника. В исследованиях был тренажёр; выпад — домашняя замена, поэтому доказательства слабее.',
+      src: [['Rio 2015 · Br J Sports Med', 25979840, 'rct'], ['Rio 2017 · Clin J Sport Med', 27513733, 'rct']],
+      pose: { H: [60, 44], N: [60, 60], P: [60, 104], LE: [50, 80], LH: [56, 100], RE: [70, 80], RH: [64, 100], LK: [40, 110], LF: [38, 148], RK: [80, 128], RF: [98, 148] } },
+    plank: { name: 'Планка на предплечьях', sets: 3, rest: 60, start: 20, cap: 120, area: 'back', lvl: 'mid',
+      cue: 'Локти под плечами, тело — прямая линия, ягодицы и пресс напряжены, поясница не провисает.',
+      harder: 'подними одну ногу или поставь локти дальше вперёд',
+      ev: 'Упражнения уменьшают хроническую боль в пояснице: Кокрейн-обзор 249 РКИ, уверенность умеренная. Планка — стандартная часть таких программ, отдельно её почти не сравнивали.',
+      src: [['Hayden 2021 · Cochrane', 34580864, 'cochrane']],
+      pose: { H: [18, 112], N: [30, 118], P: [70, 132], LE: [30, 148], LH: [48, 150], RE: [32, 148], RH: [50, 150], LK: [92, 141], LF: [112, 150], RK: [94, 142], RF: [114, 150] } },
+    sidePlank: { name: 'Боковая планка', sides: true, sets: 3, rest: 45, start: 15, cap: 90, area: 'back', lvl: 'mid',
+      cue: 'Локоть под плечом, таз поднят, тело прямое. Если тяжело — опора на колени.',
+      harder: 'подними верхнюю ногу',
+      ev: 'Входит в «большую тройку» Макгилла для мышц корпуса, есть нормы выносливости. Общая база — тот же Кокрейн-обзор упражнений при боли в пояснице.',
+      src: [['Hayden 2021 · Cochrane', 34580864, 'cochrane'], ['Dejanovic 2014 · Ann Hum Biol', 24112076, 'norms']],
+      pose: { H: [20, 96], N: [30, 104], P: [70, 126], LE: [30, 148], LH: [46, 150], RE: [32, 84], RH: [34, 66], LK: [90, 138], LF: [110, 150], RK: [92, 139], RF: [112, 148] } },
+    copenhagen: { name: 'Копенгагенская планка', sides: true, sets: 3, rest: 60, start: 10, cap: 60, area: '', lvl: 'mid', prop: 'bench',
+      cue: 'Боковая планка, верхнее колено на скамье, нижняя нога свободна. Короткий рычаг — опора коленом.',
+      harder: 'длинный рычаг: опора стопой на скамью',
+      ev: 'Кластерное РКИ у 652 футболистов: программа с копенгагенским упражнением снизила проблемы с пахом на 41%. В исследовании был динамический вариант; удержание — более мягкая форма.',
+      src: [['Harøy 2019 · Br J Sports Med', 29891614, 'rct']],
+      pose: { H: [14, 100], N: [24, 108], P: [62, 118], LE: [24, 148], LH: [40, 150], RE: [26, 88], RH: [28, 70], LK: [92, 116], LF: [110, 116], RK: [88, 134], RF: [96, 150] } },
+    bridge: { name: 'Ягодичный мост', sets: 3, rest: 45, start: 20, cap: 90, area: 'back', lvl: 'low',
+      cue: 'Стопы у таза, подними таз до прямой линии колени–плечи, сожми ягодицы, рёбра вниз.',
+      harder: 'держи на одной ноге',
+      ev: 'Часть реабилитации поясницы и тазобедренного сустава. При тендинопатии ягодичных мышц упражнения помогают, но уверенность низкая.',
+      src: [['Hayden 2021 · Cochrane', 34580864, 'cochrane'], ['Patricio Cordeiro 2024 · Sci Rep', 38336959, 'ma']],
+      pose: WARM_MOVES.bridge.b },
+    hang: { name: 'Вис на турнике', sets: 3, rest: 90, start: 20, cap: 90, area: 'shoulder', lvl: 'practice', prop: 'bar',
+      cue: 'Хват на ширине плеч, плечи чуть собраны, без раскачки. Для хвата и плечевого пояса.',
+      harder: 'вис с полотенцем или на одной руке с опорой',
+      ev: 'Практика тренеров для силы хвата и подготовки к подтягиваниям; контролируемых исследований почти нет.',
+      src: [],
+      pose: { H: [60, 36], N: [60, 48], P: [60, 92], LE: [45, 28], LH: [40, 10], RE: [75, 28], RH: [80, 10], LK: [57, 118], LF: [57, 140], RK: [63, 118], RF: [63, 140] } },
+  };
+  loc(ISO_EX, ['name', 'cue', 'harder', 'ev']); locMap(ISO_LEVELS); locMap(ISO_KIND);
+  // нужны уже в migrate (clamp и num объявлены ниже, но вызываются позже — к тому времени готовы)
+  function isoClampT(id, v) { return clamp(Math.round(num(v, ISO_EX[id].start) / ISO_STEP) * ISO_STEP, ISO_STEP, ISO_EX[id].cap); }
+  function isoHolds(id) { return ISO_EX[id].sets * (ISO_EX[id].sides ? 2 : 1); }
+
   // v10.11: TM как доля от 1ПМ; 1ПМ из веса × повторов считаем по Эпли, не выше 10 повторов (дальше формула неточна)
   const TM_PCTS = [0.9, 0.85];
   const SETUP_REPS_MAX = 10;
@@ -1152,6 +1228,8 @@
     rest: null,         // { until, total, label } — идущий отдых (переживает перезапуск)
     ui: { warmupOpen: {}, assistEdit: false, readinessOpen: null, assistInfo: {}, fb: { rating: 0, minus: '', add: '', remove: '' }, bwMaxDraft: {}, bwTest: false, wTest: {}, lastBackup: 0, backupSnooze: 0, setup: {} },
     bw: { active: 'pullup', body: 0, equip: { mode: 'plates', weights: [10, 16, 32] }, pullup: { ...BW_DEFAULT_EX }, dips: { ...BW_DEFAULT_EX }, session: null, logs: [] },
+    // v10.12: «Статика». on — показывать вкладку; silent — звук в беззвучном режиме iPhone (может прервать музыку)
+    iso: { on: true, sound: true, bells: true, marks: true, silent: false, active: 'wallsit', ex: {}, session: null, logs: [] },
   };
 
   /* =====================================================================
@@ -1283,8 +1361,22 @@
       s.bw.logs = Array.isArray(b.logs) ? b.logs.filter(isObj) : [];
       s.bw.session = isObj(b.session) && BW_EX[b.session.ex] && Array.isArray(b.session.sets) ? b.session : null;
     }
+    // v10.12: статика
+    if (isObj(raw.iso)) {
+      const r = raw.iso, o = s.iso, secs = a => a.map(v => clamp(Math.round(num(v)), 0, 3600)).slice(0, 20);
+      ['on', 'sound', 'bells', 'marks', 'silent'].forEach(k => { if (typeof r[k] === 'boolean') o[k] = r[k]; });
+      if (ISO_EX[r.active]) o.active = r.active;
+      if (isObj(r.ex)) Object.keys(ISO_EX).forEach(id => { const x = r.ex[id]; if (isObj(x) && Number.isFinite(Number(x.target))) o.ex[id] = { target: isoClampT(id, x.target) }; });
+      o.logs = (Array.isArray(r.logs) ? r.logs : []).filter(l => isObj(l) && ISO_EX[l.ex] && Array.isArray(l.sets))
+        .map(l => ({ ex: l.ex, at: Math.max(0, num(l.at)), target: isoClampT(l.ex, l.target), sets: secs(l.sets), up: !!l.up })).slice(0, ISO_LOG_MAX);
+      const ss = r.session;
+      if (isObj(ss) && ISO_EX[ss.ex] && Array.isArray(ss.sets)) {
+        const at = isObj(ss.hold) ? num(ss.hold.at) : 0;
+        o.session = { ex: ss.ex, target: isoClampT(ss.ex, ss.target), sets: secs(ss.sets).slice(0, isoHolds(ss.ex)), hold: at > 0 && Date.now() - at < 15 * 60000 ? { at } : null, startedAt: num(ss.startedAt) || Date.now() };
+      }
+    }
     if (s.tab === 'settings') s.tab = 'more';
-    if (!['today', 'plan', 'bar', 'progress', 'more'].includes(s.tab)) s.tab = 'today';
+    if (!['today', 'plan', 'bar', 'iso', 'progress', 'more'].includes(s.tab) || (s.tab === 'iso' && !s.iso.on)) s.tab = 'today';
     if (!['A', 'B', 'C'].includes(s.workout)) s.workout = 'A';
     s.week = clamp(Number(s.week) || 1, 1, TOTAL_WEEKS);
     s.cycle = Number(s.cycle) || 1;
@@ -1869,6 +1961,7 @@
     } else if (kind === 'settings') {
       const D = clone(DEFAULTS);
       ['timers', 'scheme', 'warm', 'stretchLevel', 'music', 'autoAssist', 'selected', 'readiness'].forEach(k => { state[k] = D[k]; });
+      ['on', 'sound', 'bells', 'marks', 'silent'].forEach(k => { state.iso[k] = D.iso[k]; });
       toast(T('Настройки сброшены'));
     }
     save(); render();
@@ -2046,6 +2139,130 @@
       }
     };
     upd(); restTick = setInterval(upd, 250);
+  }
+  /* ---------- v10.12: «Статика» — сессия, звук, удержание ---------- */
+  const isoT = id => (state.iso.ex[id] && state.iso.ex[id].target) || ISO_EX[id].start;
+  const isoX = id => state.iso.ex[id] || (state.iso.ex[id] = { target: ISO_EX[id].start });
+  const isoSide = (id, i) => (ISO_EX[id].sides ? (i % 2 ? 'R' : 'L') : null);
+  // План звуков одного удержания: t — секунды от начала удержания (минус — подготовка)
+  function isoPlan(target, o = state.iso, over = 120) {
+    const p = [];
+    for (let t = -ISO_LEAD; t < 0; t++) p.push({ t, k: 'tick' });
+    p.push({ t: 0, k: 'go' });
+    if (o.bells) for (let t = Math.max(1, target - ISO_STEP); t < target; t++) p.push({ t, k: 'bell' });
+    p.push({ t: target, k: 'gong' });
+    if (o.marks) for (let t = target + ISO_STEP; t <= target + over; t += ISO_STEP) p.push({ t, k: 'mark' });
+    return p;
+  }
+  let isoBus = null, isoTick = null, isoLastSec = null, isoDemoTimer = 0;
+  function isoAudio() {
+    if (!state.iso.sound) return null;
+    try {
+      if (!audioCtx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) audioCtx = new AC(); }
+      if (audioCtx && audioCtx.state === 'suspended' && audioCtx.resume) audioCtx.resume();
+    } catch (e) { audioCtx = null; }
+    return audioCtx;
+  }
+  // iPhone: в беззвучном режиме Web Audio молчит. Тип «playback» играет и так, но может остановить музыку — только по настройке
+  function isoAudioSession(on) {
+    try { if (navigator.audioSession) navigator.audioSession.type = on && state.iso.silent ? 'playback' : 'auto'; } catch (e) {}
+  }
+  const ISO_TONES = {
+    tick: { f: [[660, 1]], len: .12, vol: .18 }, go: { f: [[990, 1]], len: .35, vol: .3 },
+    bell: { f: [[784, 1], [2164, .35]], len: .7, vol: .35 }, gong: { f: [[392, 1], [1082, .4], [2117, .15]], len: 2.2, vol: .45 },
+    mark: { f: [[1046, 1]], len: .5, vol: .14 },
+  };
+  function isoTone(ctx, bus, at, k) {
+    const s = ISO_TONES[k];
+    s.f.forEach(([f, a]) => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'sine'; o.frequency.value = f; o.connect(g); g.connect(bus);
+      g.gain.setValueAtTime(.0001, at); g.gain.exponentialRampToValueAtTime(s.vol * a, at + .01); g.gain.exponentialRampToValueAtTime(.0001, at + s.len);
+      o.start(at); o.stop(at + s.len + .05);
+    });
+  }
+  function isoHush() { clearTimeout(isoDemoTimer); if (isoBus) { try { isoBus.disconnect(); } catch (e) {} isoBus = null; } }
+  // Звуки заранее ставятся в очередь Web Audio — не зависят от задержек таймеров страницы
+  function isoSchedule(events, startAt) {
+    isoHush();
+    const ctx = isoAudio(); if (!ctx) return false;
+    try {
+      isoBus = ctx.createGain(); isoBus.connect(ctx.destination);
+      const base = ctx.currentTime + (startAt - Date.now()) / 1000;
+      events.forEach(e => { const at = base + e.t; if (at >= ctx.currentTime - .05) isoTone(ctx, isoBus, Math.max(at, ctx.currentTime + .01), e.k); });
+      return true;
+    } catch (e) { isoBus = null; return false; }
+  }
+  function isoDemo() {
+    if (!state.iso.sound) { toast(T('Звук выключен — включи «Звук и вибрация»')); return; }
+    isoAudioSession(true);
+    const ok = isoSchedule([0, 1, 2, 3, 4].map(t => ({ t, k: 'bell' })).concat([{ t: 5, k: 'gong' }, { t: 8, k: 'mark' }]), Date.now() + 200);
+    toast(ok ? T('Последние 5 с, гонг на цели, затем звонок +5 с') : T('Звук недоступен в этом браузере'));
+    isoDemoTimer = setTimeout(() => { if (!state.iso.session || !state.iso.session.hold) isoAudioSession(false); }, 11000);
+  }
+  function isoBegin() {
+    const id = ISO_EX[state.iso.active] ? state.iso.active : 'wallsit';
+    if (!state.iso.session) state.iso.session = { ex: id, target: isoT(id), sets: [], hold: null, startedAt: Date.now() };
+    const s = state.iso.session;
+    if (s.hold || s.sets.length >= isoHolds(s.ex)) return;
+    stopRest();
+    s.hold = { at: Date.now() + ISO_LEAD * 1000 };
+    isoLastSec = null; isoAudioSession(true);
+    isoSchedule(isoPlan(s.target), s.hold.at);
+  }
+  function isoStop() {
+    const s = state.iso.session; if (!s || !s.hold) return;
+    const sec = Math.floor((Date.now() - s.hold.at) / 1000);
+    isoHush(); isoAudioSession(false);
+    if (sec < 0) { s.hold = null; toast(T('Удержание отменено')); return; }
+    isoRecord(sec);
+  }
+  function isoRecord(sec) {
+    const s = state.iso.session; if (!s) return;
+    const ex = ISO_EX[s.ex];
+    s.hold = null; s.sets.push(clamp(Math.round(num(sec)), 0, 3600));
+    if (s.sets.length >= isoHolds(s.ex)) { isoFinish(); return; }
+    if (ex.sides && s.sets.length % 2) startRest(10, T('Другая сторона'));
+    else startRest(ex.rest, T('Отдых · {0}', [ex.name]));
+  }
+  function isoFinish() {
+    const s = state.iso.session; if (!s) return;
+    isoHush(); isoAudioSession(false); stopRest();
+    state.iso.session = null;
+    if (!s.sets.length) { toast(T('Удержания не записаны')); return; }
+    const ex = ISO_EX[s.ex], x = isoX(s.ex);
+    const all = s.sets.length >= isoHolds(s.ex) && s.sets.every(v => v >= s.target);
+    const up = all && s.target < ex.cap;
+    if (up) x.target = isoClampT(s.ex, s.target + ISO_STEP);
+    state.iso.logs.unshift({ ex: s.ex, at: Date.now(), target: s.target, sets: s.sets.slice(), up });
+    state.iso.logs = state.iso.logs.slice(0, ISO_LOG_MAX);
+    toast(up ? T('Отлично! Следующая цель: {0} с', [x.target]) : all ? T('Цель {0} с — потолок. Дальше усложняй: {1}', [ex.cap, ex.harder]) : T('Цель остаётся {0} с', [s.target]), null, null, 4200);
+  }
+  function isoDraw() {
+    const s = state.iso.session, h = s && s.hold, el = $('iso-clock');
+    if (!h || !el) { clearInterval(isoTick); isoTick = null; return; }
+    const sec = (Date.now() - h.at) / 1000, tgt = s.target, whole = Math.floor(sec);
+    let main = whole, sub, cls = '';
+    if (sec < 0) { main = Math.ceil(-sec); sub = T('Приготовься'); cls = 'lead'; }
+    else if (whole < tgt - ISO_STEP) sub = T('Держи · до цели {0} с', [tgt - whole]);
+    else if (whole < tgt) { sub = T('Последние 5 с — держи! Ещё {0}', [tgt - whole]); cls = 'push'; }
+    else { sub = whole === tgt ? T('Цель! Можно дольше или «Стоп»') : T('Цель есть · +{0} с сверху', [whole - tgt]); cls = 'done'; }
+    el.textContent = String(main);
+    const sb = $('iso-sub'); if (sb) sb.textContent = sub;
+    const m = $('iso-meter'); if (m) m.style.width = (sec < 0 ? 0 : Math.min(100, sec / tgt * 100)) + '%';
+    const box = $('iso-hold'); if (box) box.className = 'iso-hold ' + cls;
+    if (whole !== isoLastSec) {
+      isoLastSec = whole;
+      const k = (isoPlan(tgt).find(e => e.t === whole) || {}).k;
+      const vib = { bell: [60], gong: [300, 100, 300], mark: [40] }[k];
+      try { if (vib && state.iso.sound && navigator.vibrate) navigator.vibrate(vib); } catch (e) {}
+    }
+    if (sec > tgt + ISO_OVER) { isoStop(); save(); render(); toast(T('Удержание остановлено: прошло больше 3 мин сверх цели')); }
+  }
+  function isoSvg(id) {
+    const ex = ISO_EX[id];
+    const prop = { wall: '<line class="prop" x1="16" y1="20" x2="16" y2="152"/>', bar: '<line class="prop" x1="24" y1="8" x2="96" y2="8"/>', bench: '<path class="prop" d="M84 122 H118 M88 122 V152 M114 122 V152"/>' }[ex.prop] || '';
+    return wfSvg(ex.pose).replace('</svg>', prop + '</svg>');
   }
 
 
@@ -2478,6 +2695,67 @@
         <p class="xs muted">${T('На пояс можно повесить одну или две гири. Доступно: {0} кг.', [L.filter(v => v > 0).map(kg).join(' · ')])} ${T('Шаг с гирями крупный, поэтому вес меняется не больше чем на одну ступень. Если с новым весом план не выходит — программа вернёт прежний.')}</p>` : ''}`;
   }
   const bodyField = () => `<div class="field"><label for="bw-body">${T('Вес тела, кг')}</label><input id="bw-body" class="num-in" type="number" inputmode="decimal" min="30" max="300" step="0.5" value="${num(state.bw.body) || ''}" placeholder="80" data-action="bw-body"></div>`;
+  /* ---------- v10.12: вкладка «Статика» ---------- */
+  function renderIso() {
+    const s = state.iso.session;
+    if (s) state.iso.active = s.ex;
+    const id = ISO_EX[state.iso.active] ? state.iso.active : 'wallsit', ex = ISO_EX[id], t = s ? s.target : isoT(id);
+    const n = isoHolds(id), h = s && s.hold;
+    const sideName = sd => (sd === 'L' ? T('левая сторона') : T('правая сторона'));
+    const hurt = ex.area && readinessFactor(state.readiness).hurt.includes(ex.area);
+    const last = state.iso.logs.find(l => l.ex === id);
+    const srcList = list => list.length ? `<ul class="xs iso-src">${list.map(([lab, pmid, kind]) => `<li><a href="https://pubmed.ncbi.nlm.nih.gov/${pmid}/" target="_blank" rel="noopener">${esc(lab)}</a> · ${esc(ISO_KIND[kind] || '')}</li>`).join('')}</ul>` : '';
+    const chips = `<div class="chips iso-chips" role="group" aria-label="${T('Упражнения')}">${Object.keys(ISO_EX).map(k => `<button class="chip" type="button" data-action="iso-ex" data-id="${k}" aria-pressed="${k === id}" ${s && k !== id ? 'disabled' : ''}>${esc(ISO_EX[k].name)}<small>${T('цель {0} с', [k === id ? t : isoT(k)])}</small></button>`).join('')}</div>`;
+    let body;
+    if (!s) {
+      body = `<div class="row between" style="margin:10px 0"><span class="small">${T('Цель удержания')}</span>${stepper('iso-t', T('{0} с', [t]), T('Цель удержания'), `data-id="${id}"`)}</div>
+        <p class="xs muted">${ex.sides ? T('{0} × {1} с на каждую сторону · отдых {2}', [ex.sets, t, fmt(ex.rest).slice(3)]) : T('{0} × {1} с · отдых {2}', [ex.sets, t, fmt(ex.rest).slice(3)])}${last ? ' · ' + T('прошлый раз: {0}', [last.sets.join(', ')]) : ''}</p>
+        <button class="btn primary big block" data-action="iso-start">${T('Начать')}</button>`;
+    } else {
+      const pills = Array.from({ length: n }, (_, i) => {
+        const v = s.sets[i], sd = isoSide(id, i);
+        return `<span class="pill${v != null && v >= s.target ? ' ok' : ''}">${sd ? (sd === 'L' ? T('Л') : T('П')) + ' ' : ''}${v != null ? T('{0} с', [v]) : i === s.sets.length ? '…' : '—'}</span>`;
+      }).join('');
+      const nextSide = isoSide(id, s.sets.length);
+      body = `${h ? `<div class="iso-hold" id="iso-hold"><div class="iso-clock" id="iso-clock">${ISO_LEAD}</div><div class="small" id="iso-sub">${T('Приготовься')}</div><div class="iso-meter" aria-hidden="true"><span id="iso-meter"></span></div></div>` : ''}
+        <div class="iso-sets" aria-label="${T('Удержания')}">${pills}</div>
+        ${h ? `<button class="btn primary big block" data-action="iso-stop">${T('Стоп')}</button>`
+          : `<button class="btn primary big block" data-action="iso-hold">${T('Удержание {0} из {1}', [s.sets.length + 1, n])}${nextSide ? ' · ' + sideName(nextSide) : ''}</button>
+             <button class="btn block" data-action="iso-finish" style="margin-top:8px">${T('Завершить')}</button>`}`;
+    }
+    const hist = state.iso.logs.filter(l => l.ex === id).slice(0, 5);
+    $('panel-iso').innerHTML = `<article class="card"><div class="row between"><h2>${T('Статика')}</h2><span class="pill">${T('изометрия')}</span></div>
+        <p class="small muted">${T('Удержание без движения. Цель растёт на 5 с, когда все удержания тренировки не короче цели.')}</p>
+        ${chips}</article>
+      <article class="card iso-card">
+        <div class="row between"><h3>${esc(ex.name)}</h3><span class="pill">${esc(ISO_LEVELS[ex.lvl])}</span></div>
+        <div class="wf-box iso-fig">${isoSvg(id)}</div>
+        <p class="small">${esc(ex.cue)}</p>
+        ${hurt ? `<div class="notice warn">${T('Беспокоит: {0} (по «Готовности») — держи короче или выбери другое упражнение.', [PAIN_AREAS[ex.area].name.toLowerCase()])}</div>` : ''}
+        ${state.iso.sound ? '' : `<p class="xs muted">${T('Звук выключен в «Ещё» → «Статика».')}</p>`}
+        ${body}
+        <details class="info"><summary>${T('Почему это работает')}</summary><p class="small">${esc(ex.ev)}</p>${srcList(ex.src)}
+          <p class="xs muted">${T('Когда станет легко: {0}.', [esc(ex.harder)])}</p></details>
+      </article>
+      <article class="card"><h3>${T('Как звучит таймер')}</h3>
+        <ul class="small iso-how">
+          <li>${T('3 тихих тика на подготовку, затем старт.')}</li>
+          <li>${T('Последние 5 с до цели — звонок каждую секунду.')}</li>
+          <li>${T('На цели — гонг. Можно держать дальше: каждые +5 с тихий звонок.')}</li>
+          <li>${T('Все удержания не короче цели → в следующий раз цель +5 с.')}</li>
+        </ul>
+        <p class="xs muted">${T('iPhone: звук играет, пока трекер открыт и экран включён. В беззвучном режиме звука нет, если не включить это в «Ещё» → «Статика».')}</p>
+        <details class="info"><summary>${T('Сколько держать и безопасность')}</summary>
+          <p class="small">${T('По обзорам изометрия растит силу при удержаниях 3–30 с с большим усилием и суммарно от 80–150 с за тренировку; в длинном положении мышцы эффект больше. Шаг +5 с — практическое правило, а не результат одного исследования.')}</p>
+          <p class="small">${T('Дыши ровно, не задерживай дыхание. Боль сильнее 3 из 10 — стоп. При высоком давлении без лечения сначала посоветуйся с врачом.')}</p>
+          ${srcList([['Lum 2019 · Int J Sports Med', 30943568, 'rev'], ['Oranchuk 2019 · Scand J Med Sci Sports', 30580468, 'rev']])}
+        </details>
+      </article>
+      ${hist.length ? `<article class="card"><h3>${T('История: {0}', [esc(ex.name)])}</h3><div class="mini-list">${hist.map(l => `<div class="row between small" style="padding:4px 0"><span>${fmtDate(l.at)}</span><span>${esc(l.sets.join(' · '))} ${T('с')}${l.up ? ' ↑' : ''}</span></div>`).join('')}</div></article>` : ''}`;
+    if (h) { isoDraw(); if (!isoTick) isoTick = setInterval(isoDraw, 200); }
+    else { clearInterval(isoTick); isoTick = null; }
+  }
+
   function renderBar() {
     const id = state.bw.active, x = bwX(id), ex = BW_EX[id], s = state.bw.session;
     const techBtn = `<button class="btn icon tech-btn" data-action="tech" data-id="${id}" aria-label="${T('Техника: {0}', [esc(ex.name)])}">i</button>`;
@@ -2725,6 +3003,7 @@
           <p class="small"><b>${T('План.')}</b> ${T('12 недель, TM по движениям.')} <b>${T('Прогресс')}</b> ${T('— история, объём, расчётный максимум (e1RM).')}</p>`}
           <p class="small"><b>${T('Турник.')}</b> ${T('Выбери подтягивания или брусья, впиши максимум — приложение построит программу. Во время тренировки впиши фактические повторы и отметь ✓; после «Завершить» откроется следующий день. В конце блока — тест, программа пересчитается.')}</p>
           <p class="small"><b>${T('С весом.')}</b> ${T('Программы «Сила» считают отягощение от веса тела и максимума. Последний подход — на максимум с 1 повтором в запасе: по нему вес на следующей тренировке растёт, остаётся или снижается.')}</p>
+          <p class="small"><b>${T('Статика.')}</b> ${T('Удержания без движения: пристенный присед, планки, мост, вис и другие. Таймер считает секунды, звонит последние 5 с до цели и гонгом на цели. Удержал все подходы — цель +5 с.')}</p>
           <p class="small"><b>${T('Кнопка i.')}</b> ${T('Рядом с упражнением: анимация движения, главные подсказки по технике и частые ошибки.')} ${T('Есть и у вспомогательных упражнений.')}</p>
           <p class="small"><b>${T('Гири и смешанная неделя.')}</b> ${T('В программах «Сила» можно указать свои гири — вес округлится до того, что можно повесить на пояс. Смешанная неделя добавляет лёгкий день без веса на объём.')}</p>
           <p class="small"><b>${T('Графики и напоминания.')}</b> ${T('«Прогресс» показывает график максимума и 1ПМ с весом. Приложение напоминает о тесте и о резервной копии баннером на экране (это не push-уведомления телефона).')}</p>
@@ -2811,6 +3090,15 @@
         <button class="btn primary block" data-action="setup-save">${T('Пересчитать TM от максимумов')}</button>
         <p class="xs muted">${T('Сейчас TM: {0}. Поменять по одному можно во вкладке «План».', [Object.keys(EX).map(id => `${esc(EX[id].name)} ${kg(state.tm[id])}`).join(', ')])}</p>
       </article>
+      <article class="card" id="iso-settings"><h3>${T('Статика')}</h3>
+        <label class="switch"><span>${T('Показывать вкладку «Статика»')}</span><input type="checkbox" data-action="iso-on" ${state.iso.on ? 'checked' : ''}></label>
+        <label class="switch"><span>${T('Звук и вибрация')}</span><input type="checkbox" data-action="iso-sound" ${state.iso.sound ? 'checked' : ''}></label>
+        <label class="switch"><span>${T('Звонок каждую секунду последние 5 с')}</span><input type="checkbox" data-action="iso-bells" ${state.iso.bells ? 'checked' : ''}></label>
+        <label class="switch"><span>${T('Тихий звонок каждые +5 с после цели')}</span><input type="checkbox" data-action="iso-marks" ${state.iso.marks ? 'checked' : ''}></label>
+        <label class="switch"><span>${T('Звук и в беззвучном режиме (iPhone)')}</span><input type="checkbox" data-action="iso-silent" ${state.iso.silent ? 'checked' : ''}></label>
+        <p class="xs muted">${T('Беззвучный режим работает не во всех версиях iOS. Пока идёт удержание, музыка из другого приложения может остановиться — поэтому выключено по умолчанию.')}</p>
+        <button class="btn block" data-action="iso-test">${T('Проверить звук')}</button>
+      </article>
       <article class="card"><h3>${T('Таймеры отдыха')}</h3>
         <label class="switch"><span>${T('Запускать таймер, когда отмечаю подход ✓')}</span><input type="checkbox" data-action="t-on" ${state.timers.on ? 'checked' : ''}></label>
         <label class="switch"><span>${T('Сигнал и вибрация в конце')}</span><input type="checkbox" data-action="t-sound" ${state.timers.sound ? 'checked' : ''}></label>
@@ -2872,6 +3160,9 @@
   }
 
   function renderTabs() {
+    if (state.tab === 'iso' && !state.iso.on) state.tab = BAR_ONLY ? 'bar' : 'today';
+    const isoBtn = document.querySelector('.tabbar [data-tab="iso"]'); if (isoBtn) isoBtn.hidden = !state.iso.on;
+    const tabs = document.querySelector('.tabbar .inner'); if (tabs) tabs.classList.toggle('six', tabs.querySelectorAll('.tab:not([hidden])').length > 5);
     document.querySelectorAll('[data-panel]').forEach(p => { p.hidden = p.dataset.panel !== state.tab; });
     document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-current', b.dataset.tab === state.tab && (!b.dataset.bw || b.dataset.bw === state.bw.active) ? 'page' : 'false'));
   }
@@ -3178,6 +3469,7 @@
     if (state.tab === 'plan') renderPlan();
     if (state.tab === 'progress') renderProgress();
     if (state.tab === 'bar') renderBar();
+    if (state.tab === 'iso') renderIso();
     if (state.tab === 'more') renderMore();
     renderSession();
     if (state.rest && !restTick) drawRest(); else if (!state.rest && $('rest-bar')) $('rest-bar').hidden = true;
@@ -3342,6 +3634,12 @@
       }
       // --- Турник ---
       case 'bw-ex': state.bw.active = id; state.ui.bwTest = false; break;
+      case 'iso-ex': if (!ISO_EX[id]) return; if (state.iso.session && state.iso.session.ex !== id) { toast(T('Сначала заверши текущее упражнение')); return; } state.iso.active = id; break;
+      case 'iso-t': if (!ISO_EX[id] || state.iso.session) return; isoX(id).target = isoClampT(id, isoT(id) + d * ISO_STEP); break;
+      case 'iso-start': case 'iso-hold': isoBegin(); break;
+      case 'iso-stop': isoStop(); break;
+      case 'iso-finish': isoFinish(); break;
+      case 'iso-test': isoDemo(); return;
       case 'lift-tab': state.ui.liftTab = id; break;
       case 'lang-menu': langMenu(!!$('lang-menu').hidden); return;
       case 'music': if (mp.st === 'min') { mpResume(); return; } mpSheet(true); return;
@@ -3466,6 +3764,12 @@
     if (el.dataset.action === 't-on' || el.dataset.action === 't-sound') {
       const k = el.dataset.action === 't-on' ? 'on' : 'sound';
       state.timers[k] = el.checked; if (k === 'on' && !el.checked) stopRest(); save(); return;
+    }
+    if (['iso-on', 'iso-sound', 'iso-bells', 'iso-marks', 'iso-silent'].includes(el.dataset.action)) {
+      const k = el.dataset.action.slice(4);
+      if (k === 'on' && !el.checked && state.iso.session) { el.checked = true; toast(T('Сначала заверши упражнение в «Статике»')); return; }
+      state.iso[k] = el.checked; if (k === 'sound' && !el.checked) isoHush();
+      save(); render(); return;
     }
     if (el.dataset.action === 'auto-assist') { state.autoAssist = el.checked; save(); render(); toast(el.checked ? T('Авто-перерасчёт включён') : T('Авто-перерасчёт выключен')); return; }
     if (el.dataset.action === 'warm-remind') { state.warm.remind = el.checked; save(); render(); return; }
@@ -3592,7 +3896,7 @@
   async function mpWake() {
     if (!navigator.wakeLock || wakeBusy) return;
     const s = state.session, bs = state.bw && state.bw.session;
-    const want = !!state.music.wake && !document.hidden && ((!!s && s.status === 'running') || !!bs || mp.st === 'open');
+    const want = !!state.music.wake && !document.hidden && ((!!s && s.status === 'running') || !!bs || !!state.iso.session || mp.st === 'open');
     if (want === !!wakeLock) return;
     wakeBusy = true;
     try {
@@ -3647,7 +3951,7 @@
   });
 
   // Для автотестов
-  window.__tracker = { est1rm, tmFrom1rm, setupOut, undoInfo, ytParse, get mp() { return mp; }, mpPlay, mpMin, mpResume, mpClose, mpWake, mpErr, get wakeLock() { return wakeLock; }, MUS_LOAD, MUS_NAMES, MUS_LEVELS, musFor, musSvg, musBlock, get state() { return state; }, get flow() { return flow; }, workoutSummary, warmList, stretchList, WARM_MOVES, STRETCHES, STRETCH_LEVELS, openFlow, closeFlow, flowTick, plannedSets, SCHEMES, PAIN_AREAS, readinessFactor, blockProgression, T, MISS, I18N_KEYS, LANGS, wEvaluate, wPlan, wWarmup, epley, floorStep, eqLoads, fitDown, stepUp, stepDown, eqCombo, setMixed, bwTestDue, backupDue, renderReminders, techFor, figFor, renderBwProgress, BW_W, BW_PROGRAMS, TECH, FIG, figSvg, openTech, closeTech, wSwitchHint, wCurLoad, bwDays, bwFinish, bwStart, applyLang, weekComplete: (w) => weekComplete(state, state.cycle, w), cycleStats: () => cycleStats(state), bwPlan, ladderTop, ladderBase, armstrongT, evaluateAssist, assistPlan, assistTarget, ASSISTS, AUTO, fivePlan, FIVE_DAYS, startRest, stopRest, extendRest };
+  window.__tracker = { est1rm, tmFrom1rm, setupOut, undoInfo, ytParse, get mp() { return mp; }, mpPlay, mpMin, mpResume, mpClose, mpWake, mpErr, get wakeLock() { return wakeLock; }, MUS_LOAD, MUS_NAMES, MUS_LEVELS, musFor, musSvg, musBlock, get state() { return state; }, get flow() { return flow; }, workoutSummary, warmList, stretchList, WARM_MOVES, STRETCHES, STRETCH_LEVELS, openFlow, closeFlow, flowTick, plannedSets, SCHEMES, PAIN_AREAS, readinessFactor, blockProgression, T, MISS, I18N_KEYS, LANGS, wEvaluate, wPlan, wWarmup, epley, floorStep, eqLoads, fitDown, stepUp, stepDown, eqCombo, setMixed, bwTestDue, backupDue, renderReminders, techFor, figFor, renderBwProgress, BW_W, BW_PROGRAMS, TECH, FIG, figSvg, openTech, closeTech, wSwitchHint, wCurLoad, bwDays, bwFinish, bwStart, applyLang, weekComplete: (w) => weekComplete(state, state.cycle, w), cycleStats: () => cycleStats(state), bwPlan, ladderTop, ladderBase, armstrongT, evaluateAssist, assistPlan, assistTarget, ASSISTS, AUTO, fivePlan, FIVE_DAYS, startRest, stopRest, extendRest, ISO_EX, ISO_LEVELS, isoPlan, isoBegin, isoStop, isoRecord, isoFinish, isoHolds, isoT, isoClampT, renderIso, get isoBus() { return isoBus; } };
 })();
 </script>
 </body>
