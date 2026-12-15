@@ -1022,5 +1022,59 @@ if (vge('10.12')) {
   b.w.close();
 }
 
+// ---------- v10.13: график «расчётный 1ПМ и TM» по движению ----------
+if (vge('10.13')) {
+  console.log('v10.13. график 1ПМ и TM');
+  const DAY = 864e5, t0 = Date.UTC(2026, 6, 1);
+  const lg = (i, load, reps) => ({ id: 'l' + i, cycle: 1, week: 1, workout: 'A', finishedAt: t0 + i * 7 * DAY, exercises: [{ id: 'squat', warmup: [], working: [{ load, reps, done: true }] }, { id: 'bench', warmup: [], working: [{ load: 60, reps: 5, done: true }] }], assists: [] });
+  const logs = [lg(0, 100, 5), lg(1, 100, 6), lg(2, 102.5, 5), lg(3, 105, 5), lg(4, 105, 6), lg(5, 107.5, 5), lg(6, 110, 5), lg(7, 110, 6)].reverse();
+  const tmHist = [{ t: t0 - DAY, tm: { squat: 100, bench: 70, deadlift: 130, press: 45 } }, { t: t0 + 28 * DAY, tm: { squat: 105, bench: 72.5, deadlift: 135, press: 47.5 } }];
+  const st0 = { version: 9, setupDone: true, tm: { squat: 105, bench: 72.5, deadlift: 135, press: 47.5 }, logs, tmHist, tab: 'progress' };
+  const { w, d, errors } = boot('', { 'silovoy-kontur-v5': JSON.stringify(st0) });
+  const tr = w.__tracker;
+  click(w, d.querySelector('[data-action="lang"][data-lang="ru"]'));
+  click(w, d.querySelector('[data-tab="progress"]'));
+  ok(tr.state.tmHist.length === 2, 'история TM сохранилась при загрузке: ' + tr.state.tmHist.length);
+  ok($$(d, '#panel-progress [data-action="prog-lift"]').length === 4, 'четыре кнопки движений над графиком');
+  ok(d.querySelector('#panel-progress .chart svg .ch-line') && d.querySelector('#panel-progress .chart svg .ch-tm'), 'на графике линия 1ПМ и ступеньки TM');
+  ok($$(d, '#panel-progress .chart svg circle').length === 8, 'по точке на каждую тренировку приседа');
+  ok(/Рост: \+/.test(d.getElementById('panel-progress').textContent), 'тренд роста приседа виден: ' + d.getElementById('panel-progress').textContent.slice(0, 0));
+  ok(/TM сейчас \d+% от расчётного 1ПМ/.test(d.getElementById('panel-progress').textContent), 'показан TM в % от расчётного 1ПМ');
+  const pts = tr.e1rmPoints('squat');
+  ok(pts.length === 8 && pts[0].t < pts[7].t && Math.abs(pts[7].v - 132) < 0.2, 'точки 1ПМ по Эпли, по времени: ' + JSON.stringify(pts[7]));
+  // переключение движения
+  click(w, d.querySelector('[data-action="prog-lift"][data-id="bench"]'));
+  ok(tr.state.ui.progLift === 'bench' && d.querySelector('[data-action="prog-lift"][data-id="bench"]').getAttribute('aria-selected') === 'true', 'переключение на жим лёжа');
+  ok(/Без заметного роста/.test(d.getElementById('panel-progress').textContent), 'жим без роста — так и написано');
+  click(w, d.querySelector('[data-action="prog-lift"][data-id="press"]'));
+  ok(/после двух тренировок/.test(d.getElementById('panel-progress').textContent), 'без тренировок — подсказка вместо графика');
+  // изменение TM попадает в историю; частые нажатия сливаются
+  tr.state.tm.squat = 107.5; tr.save();
+  ok(tr.state.tmHist.length === 3 && tr.state.tmHist[2].tm.squat === 107.5, 'новый TM записан в историю');
+  tr.state.tm.squat = 110; tr.save();
+  ok(tr.state.tmHist.length === 3 && tr.state.tmHist[2].tm.squat === 110, 'нажатия за 2 минуты — одна запись');
+  tr.state.tm.squat = 105; tr.save();
+  ok(tr.state.tmHist.length === 2, 'вернули как было — лишняя запись убрана');
+  // переводы
+  for (const lang of ['uk', 'en', 'he', 'ar']) {
+    click(w, d.getElementById('lang-btn')); click(w, d.querySelector(`[data-action="lang"][data-lang="${lang}"]`));
+    tr.MISS.clear();
+    for (const id of ['squat', 'bench', 'press']) { click(w, d.querySelector(`[data-action="prog-lift"][data-id="${id}"]`)); }
+    for (const k of ['Тренд появится после 5 недель тренировок с этим движением.', 'Спад: {0} кг за последние 4 недели (лучший расчётный 1ПМ {1} кг).', 'Линия TM на графике — с версии 10.13, раньше TM не сохранялся.', '{0}: расчётный 1ПМ {1} кг, TM {2} кг']) tr.T(k);
+    ok(tr.MISS.size === 0, `${lang}: график 1ПМ и TM переведён: ` + [...tr.MISS].join(' | '));
+  }
+  click(w, d.getElementById('lang-btn')); click(w, d.querySelector('[data-action="lang"][data-lang="ru"]'));
+  ok(errors.length === 0, 'v10.13: нет ошибок JS: ' + errors.join(' | '));
+  w.close();
+  // новый пользователь: до стартовых максимумов историю TM не пишем; старые данные без tmHist — пустой массив
+  const nb = boot(); nb.w.__tracker.save();
+  ok(Array.isArray(nb.w.__tracker.state.tmHist) && nb.w.__tracker.state.tmHist.length === 0, 'до ввода максимумов история TM пустая');
+  nb.w.close();
+  const old = boot('', { 'silovoy-kontur-v5': JSON.stringify({ version: 9, tm: { squat: 140, bench: 90, deadlift: 125, press: 45 }, logs: [], tmHist: 'испорчено' }) });
+  ok(old.w.__tracker.state.tmHist.length === 1 && old.w.__tracker.state.tmHist[0].tm.squat === 140, 'обновление: история TM начинается с текущего TM');
+  ok(old.errors.length === 0, 'обновление без ошибок: ' + old.errors.join(' | '));
+  old.w.close();
+}
+
 console.log(`\n${passes} проверок прошло, ${failures} не прошло`);
 process.exit(failures ? 1 : 0);
