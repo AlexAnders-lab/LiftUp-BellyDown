@@ -730,7 +730,7 @@
 <div class="sheet-wrap" id="flow" hidden><div class="sheet flow" role="dialog" aria-modal="true" aria-labelledby="flow-title" id="flow-body"></div></div>
 <div class="sheet-wrap" id="sheet" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" id="sheet-body"></div></div>
 
-<script src="i18n.js?v=10.13"></script>
+<script src="i18n.js?v=10.14"></script>
 <script>
 (() => {
   'use strict';
@@ -1091,7 +1091,7 @@
     formUrl: '',
     fields: { rating: '', minus: '', add: '', remove: '', meta: '' },
   };
-  const APP_VERSION = '10.13';
+  const APP_VERSION = '10.14';
 
   // Справочники → живые переводы
   loc(EX, ['name']); loc(DAYS, ['title', 'place', 'sub', 'short']); locMap(LEVELS); locMap(SRC);
@@ -1215,6 +1215,9 @@
     setupDone: false,   // стартовые максимумы введены или пропущены
     // v10.13: история TM для графика. [{ t, tm: { squat, bench, deadlift, press } }], пишется при каждом изменении TM
     tmHist: [],
+    // v10.14: недобор в подходе «+» (5/3/1). stall: id → { at, week, cycle, reps, need, load, tm, count, dismissed }
+    stallOn: true,
+    stall: {},
     readiness: { sleep: 7, fatigue: 3, pain: { shoulder: 0, back: 0, knee: 0, elbow: 0, wrist: 0 }, longShift: false, setOn: null },
     scheme: '531',      // схема рабочих подходов: 531 | 5x5 | 3x3
     name: '',           // как обращаться к пользователю (спрашиваем один раз)
@@ -1400,6 +1403,16 @@
       return { t: num(h.t), tm };
     }).sort((a, b) => a.t - b.t).slice(-TM_HIST_MAX);
     if (!EX[s.ui.progLift]) s.ui.progLift = 'squat';
+    // v10.14: недобор в «+». У старых версий нет — начинаем с пустого.
+    if (typeof raw.stallOn === 'boolean') s.stallOn = raw.stallOn;
+    s.stall = {};
+    if (isObj(raw.stall)) Object.keys(EX).forEach(id => {
+      const x = raw.stall[id];
+      if (!isObj(x) || !(num(x.tm) > 0) || !(num(x.need) > 0)) return;
+      s.stall[id] = { at: num(x.at), week: clamp(Math.round(num(x.week)), 1, TOTAL_WEEKS), cycle: Math.max(1, Math.round(num(x.cycle)) || 1),
+        reps: clamp(Math.round(num(x.reps)), 0, 50), need: clamp(Math.round(num(x.need)), 1, 50), load: Math.max(0, Math.min(num(x.load), 600)),
+        tm: Math.min(num(x.tm), 600), count: Math.max(1, Math.round(num(x.count)) || 1), dismissed: !!x.dismissed };
+    });
     s.version = 9;
     return s;
   }
@@ -1709,7 +1722,9 @@
     const assistProgBefore = applyAssistProgression(assists, s);
     const autoMsg = assistProgBefore ? T(' · ассистенс пересчитан') : '';
     // TM растёт не после тренировки, а после закрытия блока (см. blockProgression).
+    const stallBefore = evaluateStall(lifts, s, finishedAt);
     const log = { id: String(finishedAt), workout: s.workout, week: s.week, cycle: s.cycle, startedAt: finishedAt - duration * 1000, finishedAt, duration, exercises, assists, volume, volumeExtra, assistProgBefore };
+    if (stallBefore) log.stallBefore = stallBefore;
     const summary = workoutSummary(log, state.logs);
     state.logs.unshift(log);
     state.logs = state.logs.slice(0, 300);
@@ -1869,11 +1884,61 @@
   // Классика 5/3/1: TM растёт раз в блок (3 рабочие недели + deload), после закрытия deload-недели:
   // жимы +2,5 кг, присед и становая +5 кг. При боли ≥ 3 в зоне движения его TM не растёт.
   const TM_STEP = { press: 2.5, lower: 5 };
+  /* ---------- v10.14: недобор в подходе «+» ----------
+     В 5/3/1 последний рабочий подход недель 1–3 — «на максимум», но не меньше 5 / 3 / 1 повторов.
+     Если отмечен и повторов меньше нужного (на плановом весе или легче) — записываем недобор.
+     Трекер только предлагает снизить TM на 10% (правило Вендлера), меняет TM лишь по кнопке, с отменой.
+     Пока недобор открыт (TM не снижали), TM этого движения не растёт в конце блока.
+     Выполненный «+» на нужное число повторов закрывает недобор. Схемы 5×5 и 3×3 без «+» не оцениваются. */
+  const stallOpen = id => !!(state.stallOn && state.stall && state.stall[id] && num(state.tm[id]) >= num(state.stall[id].tm));
+  const stallNewTm = tm => { const v = round(num(tm) * 0.9); return v < num(tm) ? v : Math.max(0, round(num(tm) - 2.5)); };
+  function evaluateStall(lifts, s, at) {
+    if (!state.stallOn) return null;
+    if (!isObj(state.stall)) state.stall = {};
+    const before = {};
+    lifts.forEach(id => {
+      if (!EX[id]) return;
+      const plan = plannedSets(id, s.week), i = plan.findIndex(x => x.amrap);
+      if (i < 0) return;
+      const w = sessionSets(id).working[i];
+      if (!w || !w.done) return;
+      const prev = state.stall[id];
+      if (w.reps >= plan[i].reps) { if (prev) { before[id] = clone(prev); delete state.stall[id]; } return; }
+      if (num(w.load) > num(plan[i].load) + 0.01) return; // поставил больше плана — это не про TM
+      before[id] = prev ? clone(prev) : null;
+      const again = prev && num(state.tm[id]) >= num(prev.tm);
+      state.stall[id] = { at, week: s.week, cycle: s.cycle, reps: w.reps, need: plan[i].reps, load: num(w.load), tm: num(state.tm[id]), count: again ? prev.count + 1 : 1, dismissed: false };
+    });
+    return Object.keys(before).length ? before : null;
+  }
+  function stallCard() {
+    if (state.session || !state.stallOn) return '';
+    const ids = Object.keys(EX).filter(id => stallOpen(id) && !state.stall[id].dismissed);
+    if (!ids.length) return '';
+    return `<article class="card" aria-label="${T('Недобор в подходе «+»')}" style="display:grid;gap:8px">${ids.map(id => {
+      const x = state.stall[id], nt = stallNewTm(state.tm[id]);
+      return `<div class="notice"><b>${T('{0}: {1} из {2}+ на {3} кг.', [esc(EX[id].name), x.reps, x.need, kg(x.load)])}</b>${x.count > 1 ? ` ${T('Недобор подряд: {0}.', [x.count])}` : ''}
+        ${T('По правилам 5/3/1 при недоборе TM снижают на 10%: {0} → {1} кг. Тогда веса станут легче, и можно снова расти.', [kg(state.tm[id]), kg(nt)])}
+        <div class="row" style="gap:8px;margin-top:8px"><button class="btn primary grow" data-action="stall-apply" data-id="${id}">${T('Снизить TM до {0} кг', [kg(nt)])}</button><button class="btn grow" data-action="stall-dismiss" data-id="${id}">${T('Оставить TM')}</button></div>
+        <p class="xs muted" style="margin:6px 0 0">${T('Если оставить, TM этого движения не вырастет в конце блока, пока подход «+» не выйдет на нужное число повторов.')}</p></div>`;
+    }).join('')}</article>`;
+  }
+  function stallApply(id) {
+    const x = state.stall && state.stall[id]; if (!x || !EX[id]) return;
+    const before = { tm: num(state.tm[id]), stall: clone(x) };
+    state.tm[id] = stallNewTm(state.tm[id]);
+    delete state.stall[id];
+    save(); render();
+    toast(T('TM {0}: {1} → {2} кг', [EX[id].name, kg(before.tm), kg(state.tm[id])]), T('Отменить'), () => {
+      state.tm[id] = before.tm; state.stall[id] = before.stall; save(); render(); toast(T('TM вернули: {0} кг', [kg(before.tm)]));
+    }, 7000);
+  }
   function blockProgression(week) {
     if (waveOf(week) !== 4) return '';
-    const parts = [], grown = [], skipped = [];
+    const parts = [], grown = [], skipped = [], stalled = [];
     Object.keys(EX).forEach(id => {
       if (liftHurt(id).length) { skipped.push(EX[id].name); return; }
+      if (stallOpen(id)) { stalled.push(EX[id].name); return; }
       const step = TM_STEP[EX[id].kind] || 2.5;
       state.tm[id] = round(state.tm[id] + step);
       grown.push(id);
@@ -1886,6 +1951,7 @@
     });
     let msg = parts.length ? ` ${T('· Новый блок, TM: {0}', [parts.join(', ')])}` : ` ${T('· Новый блок')}`;
     if (skipped.length) msg += ` ${T('· без роста из-за боли: {0}', [skipped.join(', ')])}`;
+    if (stalled.length) msg += ` ${T('· без роста из-за недобора в «+»: {0}', [stalled.join(', ')])}`;
     return msg;
   }
   function undoAdvance() {
@@ -1979,15 +2045,15 @@
     undoSave(kind);
     if (kind === 'program') {
       if (state.logs.some(l => l.cycle === state.cycle)) state.cycle += 1;
-      state.week = 1; state.workout = 'A'; state.lastAdvance = null;
+      state.week = 1; state.workout = 'A'; state.lastAdvance = null; state.stall = {};
       toast(T('Цикл {0}: неделя 1', [state.cycle]));
     } else if (kind === 'weights') {
       Object.keys(EX).forEach(id => { if (state.oneRm[id] > 0) state.tm[id] = tmFrom1rm(state.oneRm[id]); });
-      state.assistProg = {}; state.lastAdvance = null;
+      state.assistProg = {}; state.lastAdvance = null; state.stall = {};
       toast(T('Веса пересчитаны от максимумов'));
     } else if (kind === 'settings') {
       const D = clone(DEFAULTS);
-      ['timers', 'scheme', 'warm', 'stretchLevel', 'music', 'autoAssist', 'selected', 'readiness'].forEach(k => { state[k] = D[k]; });
+      ['timers', 'scheme', 'warm', 'stretchLevel', 'music', 'autoAssist', 'stallOn', 'selected', 'readiness'].forEach(k => { state[k] = D[k]; });
       ['on', 'sound', 'bells', 'marks', 'silent'].forEach(k => { state.iso[k] = D.iso[k]; });
       toast(T('Настройки сброшены'));
     }
@@ -2544,7 +2610,7 @@
   }
   function renderToday() {
     const day = state.session ? state.session.workout : state.workout;
-    let html = disclaimerCard() + nameCard() + setupCard() + (state.session ? '' : renderReminders(null)) + renderReadinessCard() + warmCard() + renderWeekCard();
+    let html = disclaimerCard() + nameCard() + setupCard() + (state.session ? '' : renderReminders(null)) + stallCard() + renderReadinessCard() + warmCard() + renderWeekCard();
     if (!state.session) {
       const wk = weekForWorkout(state, day);
       if (day === 'C' || !DAYS[day].lifts.length) html += `<article class="card"><p class="small muted">${day === 'C' ? T('День C — восстановление и ОФП. Он не обязателен для закрытия недели.') : `${T('План: {0}. Нажмите «Начать», чтобы отмечать подходы.', [esc(DAYS[day].sub)])}`}</p></article>`;
@@ -3180,6 +3246,10 @@
           `<div class="row between" style="margin:6px 0"><span class="small">${label}</span>${stepper('t-adj', fmt(state.timers[k]).slice(3), label, `data-id="${k}"`)}</div>`).join('')}
         <p class="xs muted">${T('Шаг 15 с. Во время отдыха «+30 с» продлевает, «Готов» закрывает таймер. На iPhone звук может не играть в беззвучном режиме — тогда остаётся вибрация (где поддерживается) и экран.')}</p>
       </article>
+      <article class="card"><h3>${T('Недобор в подходе «+»')}</h3>
+        <label class="switch"><span>${T('Предлагать снизить TM на 10%, если в «+» меньше повторов, чем нужно')}</span><input type="checkbox" data-action="stall-on" ${state.stallOn ? 'checked' : ''}></label>
+        <p class="xs muted">${T('Только для схемы 5/3/1: в последнем подходе недель 1–3 нужно минимум 5, 3 и 1 повтор. TM меняется только по твоей кнопке, с отменой. Пока недобор не закрыт, TM этого движения не растёт в конце блока.')}</p>
+      </article>
       <article class="card"><h3>${T('Авто-перерасчёт ассистенса')}</h3>
         <label class="switch"><span>${T('Пересчитывать вес и повторы после каждой тренировки')}</span><input type="checkbox" data-action="auto-assist" ${state.autoAssist ? 'checked' : ''}></label>
         <ul class="xs muted" style="padding-inline-start:18px;margin:8px 0">
@@ -3603,6 +3673,8 @@
         state.scheme = id; save(); render(); toast(T('Схема: {0}', [SCHEMES[id].name])); return;
       case 'disc-ok': state.disclaimerAt = Date.now(); break;
       case 'prog-lift': if (!EX[id]) return; state.ui.progLift = id; break;
+      case 'stall-apply': return stallApply(id);
+      case 'stall-dismiss': if (!state.stall || !state.stall[id]) return; state.stall[id].dismissed = true; toast(T('TM оставили. Без роста в конце блока, пока «+» не выйдет.')); break;
       case 'warm-go': { const list = warmList(); openFlow({ kind: 'warm', list, i: 0, left: 0, run: false, round: 1, skipped: skippedAreas(Object.keys(WARM_MOVES), WARM_MOVES) }); return; }
       case 'warm-skip': state.warm.on = today(); state.warm.status = 'skip'; save(); render(); toast(T('Разминка пропущена. Напоминание можно выключить в «Ещё».')); return;
       case 'flow-close': if (flow && flow.kind === 'warm' && flow.i > 0) { state.warm.on = today(); state.warm.status = 'done'; save(); render(); } closeFlow(); return;
@@ -3704,6 +3776,9 @@
         const latest = state.logs[0];
         if (latest && latest.id === id && isObj(latest.assistProgBefore)) {
           Object.entries(latest.assistProgBefore).forEach(([k, v]) => { if (v) state.assistProg[k] = v; else delete state.assistProg[k]; });
+        }
+        if (latest && latest.id === id && isObj(latest.stallBefore)) {
+          Object.entries(latest.stallBefore).forEach(([k, v]) => { if (isObj(v)) state.stall[k] = v; else delete state.stall[k]; });
         }
         state.logs = state.logs.filter(l => l.id !== id); break;
       }
@@ -3846,6 +3921,7 @@
       state.iso[k] = el.checked; if (k === 'sound' && !el.checked) isoHush();
       save(); render(); return;
     }
+    if (el.dataset.action === 'stall-on') { state.stallOn = el.checked; save(); render(); toast(el.checked ? T('Подсказка о недоборе включена') : T('Подсказка о недоборе выключена')); return; }
     if (el.dataset.action === 'auto-assist') { state.autoAssist = el.checked; save(); render(); toast(el.checked ? T('Авто-перерасчёт включён') : T('Авто-перерасчёт выключен')); return; }
     if (el.dataset.action === 'warm-remind') { state.warm.remind = el.checked; save(); render(); return; }
     if (el.dataset.action === 'mp-wake') { state.music.wake = el.checked; document.querySelectorAll('[data-action="mp-wake"]').forEach(b => { b.checked = el.checked; }); save(); mpWake(); return; }
@@ -4026,7 +4102,7 @@
   });
 
   // Для автотестов
-window.__tracker = { est1rm, tmFrom1rm, setupOut, undoInfo, ytParse, get mp() { return mp; }, mpPlay, mpMin, mpResume, mpClose, mpWake, mpErr, get wakeLock() { return wakeLock; }, MUS_LOAD, MUS_NAMES, MUS_LEVELS, musFor, musSvg, musBlock, get state() { return state; }, get flow() { return flow; }, workoutSummary, warmList, stretchList, WARM_MOVES, STRETCHES, STRETCH_LEVELS, openFlow, closeFlow, flowTick, plannedSets, SCHEMES, PAIN_AREAS, readinessFactor, blockProgression, T, MISS, I18N_KEYS, LANGS, wEvaluate, wPlan, wWarmup, epley, floorStep, eqLoads, fitDown, stepUp, stepDown, eqCombo, setMixed, bwTestDue, backupDue, renderReminders, techFor, figFor, renderBwProgress, BW_W, BW_PROGRAMS, TECH, FIG, figSvg, openTech, closeTech, wSwitchHint, wCurLoad, bwDays, bwFinish, bwStart, applyLang, weekComplete: (w) => weekComplete(state, state.cycle, w), cycleStats: () => cycleStats(state), bwPlan, ladderTop, ladderBase, armstrongT, evaluateAssist, assistPlan, assistTarget, ASSISTS, AUTO, fivePlan, FIVE_DAYS, startRest, stopRest, extendRest, ISO_EX, ISO_LEVELS, isoPlan, isoBegin, isoStop, isoRecord, isoFinish, isoHolds, isoT, isoClampT, renderIso, get isoBus() { return isoBus; }, trackTm, e1rmPoints, e1rmTrend, liftChart, liftTrendText, save };
+window.__tracker = { est1rm, tmFrom1rm, setupOut, undoInfo, ytParse, get mp() { return mp; }, mpPlay, mpMin, mpResume, mpClose, mpWake, mpErr, get wakeLock() { return wakeLock; }, MUS_LOAD, MUS_NAMES, MUS_LEVELS, musFor, musSvg, musBlock, get state() { return state; }, get flow() { return flow; }, workoutSummary, warmList, stretchList, WARM_MOVES, STRETCHES, STRETCH_LEVELS, openFlow, closeFlow, flowTick, plannedSets, SCHEMES, PAIN_AREAS, readinessFactor, blockProgression, T, MISS, I18N_KEYS, LANGS, wEvaluate, wPlan, wWarmup, epley, floorStep, eqLoads, fitDown, stepUp, stepDown, eqCombo, setMixed, bwTestDue, backupDue, renderReminders, techFor, figFor, renderBwProgress, BW_W, BW_PROGRAMS, TECH, FIG, figSvg, openTech, closeTech, wSwitchHint, wCurLoad, bwDays, bwFinish, bwStart, applyLang, weekComplete: (w) => weekComplete(state, state.cycle, w), cycleStats: () => cycleStats(state), bwPlan, ladderTop, ladderBase, armstrongT, evaluateAssist, assistPlan, assistTarget, ASSISTS, AUTO, fivePlan, FIVE_DAYS, startRest, stopRest, extendRest, ISO_EX, ISO_LEVELS, isoPlan, isoBegin, isoStop, isoRecord, isoFinish, isoHolds, isoT, isoClampT, renderIso, get isoBus() { return isoBus; }, trackTm, e1rmPoints, e1rmTrend, liftChart, liftTrendText, save, evaluateStall, stallOpen, stallNewTm, stallCard, stallApply, finishSession };
 })();
 </script>
 </body>

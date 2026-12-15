@@ -1,7 +1,7 @@
-// LiftUp-BellyDown · service worker v10.13
+// LiftUp-BellyDown · service worker v10.14
 // Новое имя кэша → телефон получит обновлённую версию и удалит старый кэш.
-const CACHE_NAME = 'liftup-bellydown-v10.13';
-const APP_SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.svg', './icon-512.svg', './bar.webmanifest', './icon-bar.svg', './i18n.js?v=10.13', './install.html', './privacy.html',
+const CACHE_NAME = 'liftup-bellydown-v10.14';
+const APP_SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.svg', './icon-512.svg', './bar.webmanifest', './icon-bar.svg', './i18n.js?v=10.14', './install.html', './privacy.html',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-192.png', './icons/icon-maskable-512.png',
   './icons/apple-touch-icon.png', './icons/icon-bar-192.png', './icons/icon-bar-512.png', './icons/apple-touch-icon-bar.png',
   './fonts/rubik-cyrillic.woff2', './fonts/rubik-hebrew.woff2', './fonts/rubik-latin.woff2', './fonts/rubik-latin-ext.woff2'];

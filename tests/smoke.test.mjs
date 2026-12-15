@@ -1076,5 +1076,98 @@ if (vge('10.13')) {
   old.w.close();
 }
 
+if (vge('10.14')) {
+  console.log('v10.14. недобор в «+» → TM −10%');
+  const st0 = { version: 9, setupDone: true, scheme: '531', week: 1, cycle: 1, workout: 'A', tm: { squat: 110, bench: 80, deadlift: 140, press: 50 }, logs: [], tab: 'today', disclaimerAt: 1, nameAsked: true };
+  const { w, d, errors } = boot('', { 'silovoy-kontur-v5': JSON.stringify(st0) });
+  const tr = w.__tracker;
+  click(w, d.querySelector('[data-action="lang"][data-lang="ru"]'));
+  ok(tr.state.stallOn === true && Object.keys(tr.state.stall).length === 0, 'по умолчанию подсказка включена, недоборов нет');
+  ok(tr.stallNewTm(110) === 100 && tr.stallNewTm(80) === 72.5 && tr.stallNewTm(2.5) === 0, 'новый TM = 90%, округлён до 2,5 кг: ' + [tr.stallNewTm(110), tr.stallNewTm(80)]);
+  // тренировка A, неделя 1: присед 3 из 5+, жим 6 из 5+
+  const train = (sq, be, sqLoad) => {
+    tr.state.workout = 'A'; tr.state.week = 1; tr.save();
+    click(w, d.querySelector('[data-tab="today"]'));
+    click(w, d.querySelector('[data-action="start"]'));
+    const s = tr.state.session;
+    ok(s && s.workout === 'A', 'начата тренировка A');
+    s.working['working:squat:2'] = { done: true, reps: sq }; if (sqLoad != null) s.working['working:squat:2'].load = sqLoad;
+    s.working['working:bench:2'] = { done: true, reps: be };
+    click(w, d.querySelector('[data-action="finish"]'));
+    tr.closeFlow();
+  };
+  train(3, 6);
+  const x = tr.state.stall.squat;
+  ok(x && x.reps === 3 && x.need === 5 && x.tm === 110 && x.count === 1 && !tr.state.stall.bench, 'недобор приседа записан, жим в порядке: ' + JSON.stringify(tr.state.stall));
+  ok(tr.state.logs[0].stallBefore && tr.state.logs[0].stallBefore.squat === null, 'в записи тренировки сохранено «до» для отката');
+  click(w, d.querySelector('[data-tab="today"]'));
+  const card = () => d.querySelector('#panel-today [data-action="stall-apply"]');
+  ok(card() && /Присед: 3 из 5\+ на [\d,.]+ кг/.test(d.getElementById('panel-today').textContent), 'на «Сегодня» карточка: присед 3 из 5+');
+  ok(/110 → 100 кг/.test(d.getElementById('panel-today').textContent), 'карточка показывает 110 → 100 кг');
+  ok(tr.state.tm.squat === 110, 'сам TM не тронут без кнопки');
+  // снизить → отменить → снизить
+  click(w, card());
+  ok(tr.state.tm.squat === 100 && !tr.state.stall.squat && !card(), 'кнопка снизила TM до 100, карточка ушла');
+  ok(/TM Присед: 110 → 100 кг/.test(d.getElementById('toast-text').textContent) && !d.getElementById('toast-action').hidden, 'подсказка с «Отменить»');
+  click(w, d.getElementById('toast-action'));
+  ok(tr.state.tm.squat === 110 && tr.state.stall.squat && card(), 'отмена вернула TM 110 и карточку');
+  // «Оставить» — карточка уходит, но в конце блока TM приседа не растёт
+  click(w, d.querySelector('#panel-today [data-action="stall-dismiss"]'));
+  ok(tr.state.stall.squat.dismissed && !card() && tr.stallOpen('squat'), 'оставили TM: карточки нет, недобор открыт');
+  tr.state.week = 4;
+  const msg = tr.blockProgression(4);
+  ok(tr.state.tm.squat === 110 && tr.state.tm.bench === 82.5 && /без роста из-за недобора в «\+»: Присед/.test(msg), 'в конце блока присед без роста, жим +2,5: ' + msg);
+  tr.state.week = 1; tr.state.tm.bench = 80;
+  // второй недобор подряд — счётчик
+  train(4, 5);
+  ok(tr.state.stall.squat.count === 2 && !tr.state.stall.squat.dismissed && card() && /Недобор подряд: 2/.test(d.getElementById('panel-today').textContent), 'второй недобор подряд: снова карточка, счётчик 2');
+  // удаление последней записи откатывает недобор
+  const lastId = tr.state.logs[0].id;
+  click(w, d.querySelector('[data-tab="progress"]'));
+  const del = d.querySelector(`[data-action="delete-log"][data-id="${lastId}"]`);
+  if (del) { click(w, del); ok(tr.state.stall.squat.count === 1 && tr.state.stall.squat.dismissed, 'удаление тренировки вернуло прежний недобор'); }
+  else ok(false, 'нет кнопки удаления записи');
+  click(w, d.querySelector('[data-tab="today"]'));
+  // выполненный «+» закрывает недобор
+  train(5, 5);
+  ok(!tr.state.stall.squat, 'присед 5 из 5+ — недобор закрыт');
+  // больше плана по весу — не считается
+  train(2, 5, 200);
+  ok(!tr.state.stall.squat, 'вес выше плана и недобор — TM не трогаем');
+  // разгрузка и 5×5 не оцениваются
+  tr.state.scheme = '5x5';
+  train(2, 2);
+  ok(!tr.state.stall.squat && !tr.state.stall.bench, 'схема 5×5 без «+» — не оценивается');
+  tr.state.scheme = '531';
+  // переключатель в «Ещё»
+  click(w, d.querySelector('[data-tab="more"]'));
+  const sw = d.querySelector('[data-action="stall-on"]');
+  ok(sw && sw.checked, 'в «Ещё» есть переключатель, включён');
+  sw.checked = false; sw.dispatchEvent(new w.Event('change', { bubbles: true }));
+  ok(tr.state.stallOn === false, 'переключатель выключает подсказку');
+  click(w, d.querySelector('[data-tab="today"]'));
+  train(2, 5);
+  ok(!tr.state.stall.squat && !card(), 'выключено: недобор не записывается и карточки нет');
+  tr.state.stallOn = true; tr.save();
+  // переводы
+  tr.state.stall.squat = { at: 1, week: 1, cycle: 1, reps: 3, need: 5, load: 92.5, tm: 110, count: 2, dismissed: false };
+  for (const lang of ['uk', 'en', 'he', 'ar']) {
+    click(w, d.getElementById('lang-btn')); click(w, d.querySelector(`[data-action="lang"][data-lang="${lang}"]`));
+    tr.MISS.clear();
+    click(w, d.querySelector('[data-tab="today"]')); click(w, d.querySelector('[data-tab="more"]'));
+    for (const k of ['TM {0}: {1} → {2} кг', 'TM вернули: {0} кг', '· без роста из-за недобора в «+»: {0}', 'TM оставили. Без роста в конце блока, пока «+» не выйдет.', 'Подсказка о недоборе включена', 'Подсказка о недоборе выключена']) tr.T(k);
+    ok(tr.MISS.size === 0, `${lang}: недобор в «+» переведён: ` + [...tr.MISS].join(' | '));
+  }
+  click(w, d.getElementById('lang-btn')); click(w, d.querySelector('[data-action="lang"][data-lang="ru"]'));
+  ok(errors.length === 0, 'v10.14: нет ошибок JS: ' + errors.join(' | '));
+  w.close();
+  // старые данные без полей и испорченные поля
+  const old = boot('', { 'silovoy-kontur-v5': JSON.stringify({ version: 9, tm: { squat: 140, bench: 90, deadlift: 125, press: 45 }, logs: [], stall: { squat: 'x', bench: { tm: 90, need: 5, reps: 99, week: 77 }, foo: { tm: 1, need: 1 } }, stallOn: 'да' }) });
+  const os = old.w.__tracker.state;
+  ok(os.stallOn === true && !os.stall.squat && !os.stall.foo && os.stall.bench.reps === 50 && os.stall.bench.week === 12, 'обновление: поля недобора починены: ' + JSON.stringify(os.stall));
+  ok(old.errors.length === 0, 'обновление без ошибок: ' + old.errors.join(' | '));
+  old.w.close();
+}
+
 console.log(`\n${passes} проверок прошло, ${failures} не прошло`);
 process.exit(failures ? 1 : 0);
