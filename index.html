@@ -324,6 +324,9 @@
     .ch-axis { stroke: var(--line); stroke-width: 1; }
     .ch-line { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
     .ch-dot { fill: var(--accent); }
+    .ch-tm { fill: none; stroke: var(--muted); stroke-width: 2; stroke-dasharray: 5 4; stroke-linejoin: round; }
+    .ch-grid { stroke: var(--line); stroke-width: 1; opacity: .5; }
+    .chart .legend i.tm-key { background: repeating-linear-gradient(90deg, var(--muted) 0 5px, transparent 5px 9px); }
     /* =====================================================================
        v10 «Плита»: стили поверх базовых
        ===================================================================== */
@@ -727,7 +730,7 @@
 <div class="sheet-wrap" id="flow" hidden><div class="sheet flow" role="dialog" aria-modal="true" aria-labelledby="flow-title" id="flow-body"></div></div>
 <div class="sheet-wrap" id="sheet" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" id="sheet-body"></div></div>
 
-<script src="i18n.js?v=10.12"></script>
+<script src="i18n.js?v=10.13"></script>
 <script>
 (() => {
   'use strict';
@@ -1088,7 +1091,7 @@
     formUrl: '',
     fields: { rating: '', minus: '', add: '', remove: '', meta: '' },
   };
-  const APP_VERSION = '10.12';
+  const APP_VERSION = '10.13';
 
   // Справочники → живые переводы
   loc(EX, ['name']); loc(DAYS, ['title', 'place', 'sub', 'short']); locMap(LEVELS); locMap(SRC);
@@ -1195,6 +1198,7 @@
   // v10.11: TM как доля от 1ПМ; 1ПМ из веса × повторов считаем по Эпли, не выше 10 повторов (дальше формула неточна)
   const TM_PCTS = [0.9, 0.85];
   const SETUP_REPS_MAX = 10;
+  const TM_HIST_MAX = 500;
   const UNDO_KEY = 'silovoy-kontur-v5-undo';
   // v10.8 мини-плеер: углы окошка и разрешённые адреса YouTube (до DEFAULTS — нужны в migrate)
   const MP_CORNERS = ['tl', 'tr', 'br', 'bl'];
@@ -1209,6 +1213,8 @@
     oneRm: { squat: 0, bench: 0, deadlift: 0, press: 0 },
     tmPct: 0.9,
     setupDone: false,   // стартовые максимумы введены или пропущены
+    // v10.13: история TM для графика. [{ t, tm: { squat, bench, deadlift, press } }], пишется при каждом изменении TM
+    tmHist: [],
     readiness: { sleep: 7, fatigue: 3, pain: { shoulder: 0, back: 0, knee: 0, elbow: 0, wrist: 0 }, longShift: false, setOn: null },
     scheme: '531',      // схема рабочих подходов: 531 | 5x5 | 3x3
     name: '',           // как обращаться к пользователю (спрашиваем один раз)
@@ -1226,7 +1232,7 @@
     // Таймер отдыха (секунды): разминка, рабочие жимов, рабочие приседа/становой, ассистенс, турник/брусья «5 подходов», подходы с весом
     timers: { on: true, sound: true, warmup: 30, press: 120, lower: 150, assist: 90, bw: 150, bwHeavy: 180 },
     rest: null,         // { until, total, label } — идущий отдых (переживает перезапуск)
-    ui: { warmupOpen: {}, assistEdit: false, readinessOpen: null, assistInfo: {}, fb: { rating: 0, minus: '', add: '', remove: '' }, bwMaxDraft: {}, bwTest: false, wTest: {}, lastBackup: 0, backupSnooze: 0, setup: {} },
+    ui: { warmupOpen: {}, assistEdit: false, readinessOpen: null, assistInfo: {}, fb: { rating: 0, minus: '', add: '', remove: '' }, bwMaxDraft: {}, bwTest: false, wTest: {}, lastBackup: 0, backupSnooze: 0, setup: {}, progLift: 'squat' },
     bw: { active: 'pullup', body: 0, equip: { mode: 'plates', weights: [10, 16, 32] }, pullup: { ...BW_DEFAULT_EX }, dips: { ...BW_DEFAULT_EX }, session: null, logs: [] },
     // v10.12: «Статика». on — показывать вкладку; silent — звук в беззвучном режиме iPhone (может прервать музыку)
     iso: { on: true, sound: true, bells: true, marks: true, silent: false, active: 'wallsit', ex: {}, session: null, logs: [] },
@@ -1388,6 +1394,12 @@
     if (TM_PCTS.includes(Number(raw.tmPct))) s.tmPct = Number(raw.tmPct);
     s.setupDone = raw.setupDone != null ? !!raw.setupDone : (s.logs.length > 0 || Object.keys(s.tm).some(k => s.tm[k] !== DEFAULTS.tm[k]));
     if (!isObj(s.ui.setup)) s.ui.setup = {};
+    // v10.13: история TM. У старых версий её нет — начнётся с первого сохранения после обновления.
+    s.tmHist = (Array.isArray(raw.tmHist) ? raw.tmHist : []).filter(h => isObj(h) && num(h.t) > 0 && isObj(h.tm)).map(h => {
+      const tm = {}; Object.keys(s.tm).forEach(k => { tm[k] = Math.max(0, Math.min(num(h.tm[k]), 600)); });
+      return { t: num(h.t), tm };
+    }).sort((a, b) => a.t - b.t).slice(-TM_HIST_MAX);
+    if (!EX[s.ui.progLift]) s.ui.progLift = 'squat';
     s.version = 9;
     return s;
   }
@@ -1621,7 +1633,22 @@
   const loaded = loadState();
   let state = loaded.state;
   let tick = null, toastTimer = null, toastHandler = null;
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} };
+  /* v10.13: каждое изменение TM попадает в историю (для графика «1ПМ и TM»).
+     Частые нажатия «+/−» за 2 минуты сливаются в одну запись. До ввода стартовых максимумов не пишем. */
+  function trackTm(s = state, now = Date.now()) {
+    if (!s.setupDone) return;
+    if (!Array.isArray(s.tmHist)) s.tmHist = [];
+    const h = s.tmHist, last = h[h.length - 1], cur = {};
+    Object.keys(EX).forEach(k => { cur[k] = num(s.tm[k]); });
+    const same = (a, b) => Object.keys(EX).every(k => num(a[k]) === num(b[k]));
+    if (last && same(last.tm, cur)) return;
+    if (last && h.length > 1 && now - last.t < 120000) {
+      last.tm = cur; last.t = now;
+      if (same(h[h.length - 2].tm, cur)) h.pop();
+    } else h.push({ t: now, tm: cur });
+    if (h.length > TM_HIST_MAX) h.splice(0, h.length - TM_HIST_MAX);
+  }
+  const save = () => { trackTm(); try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} };
 
   function toast(msg, actionLabel, onAction, ms = 2600) {
     $('toast-text').textContent = msg;
@@ -2606,35 +2633,82 @@
     return `<article class="card"><h3>${T('Турник и брусья')}</h3><div class="metrics">${metrics}</div>${charts ? `<div class="charts">${charts}</div>` : `<p class="xs muted">${T('Графики появятся после двух тестов максимума или двух тренировок с весом.')}</p>`}${hist ? `<ul class="small tests">${hist}</ul>` : ''}</article>`;
   }
 
-  /* ---------- v10: график расчётного максимума по основным движениям ---------- */
-  function e1rmChart(logs) {
-    const series = Object.keys(EX).map(id => {
-      const pts = [];
-      logs.forEach(l => {
-        let best = 0;
-        (l.exercises || []).filter(x => x.id === id).forEach(x => (x.working || []).forEach(w => { if (w.done && w.reps > 0) best = Math.max(best, w.load * (1 + w.reps / 30)); }));
-        if (best > 0) pts.push({ t: logTime(l), v: Math.round(best * 10) / 10 });
-      });
-      return { id, pts: pts.filter(p => p.t > 0).sort((a, b) => a.t - b.t).slice(-24) };
-    }).filter(s => s.pts.length >= 2);
-    if (!series.length) return '';
-    const W = 300, H = 140, pl = 34, pr = 8, pt = 10, pb = 22;
-    const all = series.flatMap(s => s.pts), ts = all.map(p => p.t), vs = all.map(p => p.v);
-    const t0 = Math.min(...ts), t1 = Math.max(...ts), v0 = Math.min(...vs), v1 = Math.max(...vs);
-    const lo = v0 === v1 ? v0 - 1 : v0, hi = v0 === v1 ? v1 + 1 : v1;
+  /* ---------- v10.13: график «расчётный 1ПМ и TM» по одному подъёму ----------
+     1ПМ — лучший выполненный рабочий подход тренировки по Эпли: вес × (1 + повторы / 30).
+     TM — ступеньками из истории tmHist (пишется с версии 10.13). */
+  const e1Of = w => (w.done && w.reps > 0 ? w.load * (1 + w.reps / 30) : 0);
+  function e1rmPoints(id, logs = state.logs) {
+    const pts = [];
+    logs.forEach(l => {
+      let best = 0;
+      (l.exercises || []).filter(x => x.id === id).forEach(x => (x.working || []).forEach(w => { best = Math.max(best, e1Of(w)); }));
+      const t = logTime(l);
+      if (best > 0 && t > 0) pts.push({ t, v: Math.round(best * 10) / 10 });
+    });
+    return pts.sort((a, b) => a.t - b.t);
+  }
+  const tmPoints = id => (state.tmHist || []).map(h => ({ t: h.t, v: num(h.tm[id]) })).filter(p => p.v > 0);
+  // Тренд: лучший 1ПМ за последние 4 недели против 4 недель до них (от последней тренировки, а не от сегодня)
+  function e1rmTrend(pts) {
+    if (!pts.length) return null;
+    const tl = pts[pts.length - 1].t, D = 28 * 864e5;
+    const rec = pts.filter(p => p.t > tl - D), prev = pts.filter(p => p.t <= tl - D && p.t > tl - 2 * D);
+    if (!prev.length) return null;
+    const a = Math.max(...rec.map(p => p.v)), b = Math.max(...prev.map(p => p.v));
+    return { now: a, before: b, d: Math.round((a - b) * 10) / 10 };
+  }
+  function liftChart(id) {
+    const e1 = e1rmPoints(id).slice(-60), tmAll = tmPoints(id);
+    if (e1.length < 2) return `<p class="small muted">${T('График появится после двух тренировок с этим движением.')}</p>`;
+    const W = 320, H = 170, pl = 36, pr = 8, pt = 10, pb = 24;
+    const t0 = e1[0].t, t1 = Math.max(e1[e1.length - 1].t, tmAll.length ? tmAll[tmAll.length - 1].t : 0);
+    // TM: значение на начало окна + изменения внутри окна
+    const before = tmAll.filter(p => p.t <= t0).pop();
+    const tm = [...(before ? [{ t: t0, v: before.v }] : []), ...tmAll.filter(p => p.t > t0)];
+    const vs = [...e1.map(p => p.v), ...tm.map(p => p.v)];
+    const v0 = Math.min(...vs), v1 = Math.max(...vs);
+    const pad = Math.max(2.5, (v1 - v0) * 0.08), lo = Math.max(0, v0 - pad), hi = v1 + pad;
     const X = t => pl + (t1 === t0 ? (W - pl - pr) / 2 : (t - t0) / (t1 - t0) * (W - pl - pr));
     const Y = v => pt + (hi - v) / (hi - lo) * (H - pt - pb);
-    const day = t => new Intl.DateTimeFormat(locale(), { day: '2-digit', month: '2-digit' }).format(new Date(t));
-    const lines = series.map(s => `<polyline class="ch-line" style="stroke:${LIFT_COLOR[s.id]}" points="${s.pts.map(p => `${r1(X(p.t))},${r1(Y(p.v))}`).join(' ')}"/>
-      <g style="fill:${LIFT_COLOR[s.id]}">${s.pts.map(p => `<circle cx="${r1(X(p.t))}" cy="${r1(Y(p.v))}" r="3"/>`).join('')}</g>`).join('');
-    const label = series.map(s => `${EX[s.id].name} ${kg(s.pts[s.pts.length - 1].v)}`).join(', ');
-    return `<figure class="chart"><figcaption class="small"><b>${T('Расчётный максимум по тренировкам')}</b></figcaption>
-      <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(T('Расчётный максимум по тренировкам'))}: ${esc(label)}">
-        <line class="ch-axis" x1="${pl}" y1="${H - pb}" x2="${W - pr}" y2="${H - pb}"/><line class="ch-axis" x1="${pl}" y1="${pt}" x2="${pl}" y2="${H - pb}"/>
-        <text x="${pl - 4}" y="${r1(Y(v1) + 4)}" text-anchor="end">${kg(v1)}</text>${v0 !== v1 ? `<text x="${pl - 4}" y="${r1(Y(v0) + 4)}" text-anchor="end">${kg(v0)}</text>` : ''}
-        <text x="${pl}" y="${H - 6}" text-anchor="start">${day(t0)}</text><text x="${W - pr}" y="${H - 6}" text-anchor="end">${day(t1)}</text>
-        ${lines}</svg>
-      <div class="legend">${series.map(s => `<span><i style="background:${LIFT_COLOR[s.id]}"></i>${esc(EX[s.id].name)}</span>`).join('')}</div></figure>`;
+    const long = t1 - t0 > 300 * 864e5;
+    const day = t => new Intl.DateTimeFormat(locale(), long ? { month: '2-digit', year: '2-digit' } : { day: '2-digit', month: '2-digit' }).format(new Date(t));
+    const color = LIFT_COLOR[id];
+    let tmPath = '';
+    if (tm.length) {
+      const seg = [];
+      tm.forEach((p, i) => { seg.push(`${r1(X(p.t))},${r1(Y(p.v))}`); const nx = tm[i + 1]; seg.push(`${r1(X(nx ? nx.t : t1))},${r1(Y(p.v))}`); });
+      tmPath = `<polyline class="ch-tm" points="${seg.join(' ')}"/>`;
+    }
+    const mid = (lo + hi) / 2;
+    const yTicks = [hi - pad, mid, lo + pad].map(v => Math.round(v * 2) / 2);
+    const grid = yTicks.map(v => `<line class="ch-grid" x1="${pl}" y1="${r1(Y(v))}" x2="${W - pr}" y2="${r1(Y(v))}"/><text x="${pl - 4}" y="${r1(Y(v) + 3.5)}" text-anchor="end">${kg(v)}</text>`).join('');
+    const xs = [t0, (t0 + t1) / 2, t1].map((t, i) => `<text x="${r1(i === 0 ? pl : i === 1 ? (pl + W - pr) / 2 : W - pr)}" y="${H - 7}" text-anchor="${['start', 'middle', 'end'][i]}">${day(t)}</text>`).join('');
+    const last = e1[e1.length - 1], tmNow = num(state.tm[id]);
+    const aria = T('{0}: расчётный 1ПМ {1} кг, TM {2} кг', [EX[id].name, kg(last.v), kg(tmNow)]);
+    return `<figure class="chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(aria)}">
+        ${grid}<line class="ch-axis" x1="${pl}" y1="${H - pb}" x2="${W - pr}" y2="${H - pb}"/>${xs}
+        ${tmPath}<polyline class="ch-line" style="stroke:${color}" points="${e1.map(p => `${r1(X(p.t))},${r1(Y(p.v))}`).join(' ')}"/>
+        <g style="fill:${color}">${e1.map(p => `<circle cx="${r1(X(p.t))}" cy="${r1(Y(p.v))}" r="3"/>`).join('')}</g></svg>
+      <div class="legend"><span><i style="background:${color}"></i>${T('Расчётный 1ПМ (лучший подход тренировки)')}</span><span><i class="tm-key"></i>${T('TM')}</span></div></figure>`;
+  }
+  function liftTrendText(id) {
+    const pts = e1rmPoints(id), tr = e1rmTrend(pts), out = [];
+    if (!tr) out.push(T('Тренд появится после 5 недель тренировок с этим движением.'));
+    else if (tr.d >= 2.5) out.push(T('Рост: +{0} кг за последние 4 недели (лучший расчётный 1ПМ {1} кг).', [kg(tr.d), kg(tr.now)]));
+    else if (tr.d <= -2.5) out.push(T('Спад: {0} кг за последние 4 недели (лучший расчётный 1ПМ {1} кг).', [kg(tr.d), kg(tr.now)]));
+    else out.push(T('Без заметного роста за последние 4 недели (лучший расчётный 1ПМ {0} кг).', [kg(tr.now)]));
+    const ref = tr ? tr.now : pts.length ? pts[pts.length - 1].v : 0, tm = num(state.tm[id]);
+    if (ref > 0 && tm > 0) {
+      const pct = Math.round(tm / ref * 100);
+      out.push(T('TM сейчас {0}% от расчётного 1ПМ. В 5/3/1 обычно 85–90%.', [pct]));
+    }
+    if (!(state.tmHist || []).length || state.tmHist[0].t > (pts[0] ? pts[0].t : 0)) out.push(T('Линия TM на графике — с версии 10.13, раньше TM не сохранялся.'));
+    return out.map(x => `<p class="xs muted">${x}</p>`).join('');
+  }
+  function liftChartCard() {
+    const cur = EX[state.ui.progLift] ? state.ui.progLift : 'squat';
+    return `<div class="lift-tabs" role="tablist" aria-label="${esc(T('Движение для графика'))}">${Object.keys(EX).map(id => `<button class="lift-tab" role="tab" data-action="prog-lift" data-id="${id}" aria-selected="${id === cur}"><i class="dot" style="background:${LIFT_COLOR[id]}" aria-hidden="true"></i> ${esc(EX[id].name)}</button>`).join('')}</div>
+      ${liftChart(cur)}${liftTrendText(cur)}`;
   }
 
   function renderProgress() {
@@ -2655,8 +2729,8 @@
         <details><summary>${T('Подробности')}</summary><ul>${ex || `<li>${T('Без штанги')}</li>`}${as ? `<li>${T('Ассистенс: {0}', [as])}</li>` : ''}</ul></details></div>`;
     }).join('');
     $('panel-progress').innerHTML = `
-      <article class="card"><h2>${T('Расчётный максимум (e1RM)')}</h2>
-        ${e1rmChart(logs)}
+      <article class="card"><h2>${T('Расчётный 1ПМ и TM')}</h2>
+        ${liftChartCard()}
         <div class="metrics">${Object.keys(EX).map(id => `<div class="metric"><span><i class="dot" style="background:${LIFT_COLOR[id]}" aria-hidden="true"></i>${esc(EX[id].name)}</span><strong>${best[id] ? kg(round(best[id])) + T(' кг') : '—'}</strong><span>${T('TM {0} кг', [kg(state.tm[id])])}</span></div>`).join('')}</div></article>
       <article class="card"><h2>${T('Цикл {0}', [state.cycle])}</h2>
         <div class="bignums">
@@ -3528,6 +3602,7 @@
         if (state.session) { toast(T('Схему можно сменить после завершения тренировки.')); return; }
         state.scheme = id; save(); render(); toast(T('Схема: {0}', [SCHEMES[id].name])); return;
       case 'disc-ok': state.disclaimerAt = Date.now(); break;
+      case 'prog-lift': if (!EX[id]) return; state.ui.progLift = id; break;
       case 'warm-go': { const list = warmList(); openFlow({ kind: 'warm', list, i: 0, left: 0, run: false, round: 1, skipped: skippedAreas(Object.keys(WARM_MOVES), WARM_MOVES) }); return; }
       case 'warm-skip': state.warm.on = today(); state.warm.status = 'skip'; save(); render(); toast(T('Разминка пропущена. Напоминание можно выключить в «Ещё».')); return;
       case 'flow-close': if (flow && flow.kind === 'warm' && flow.i > 0) { state.warm.on = today(); state.warm.status = 'done'; save(); render(); } closeFlow(); return;
@@ -3951,7 +4026,7 @@
   });
 
   // Для автотестов
-  window.__tracker = { est1rm, tmFrom1rm, setupOut, undoInfo, ytParse, get mp() { return mp; }, mpPlay, mpMin, mpResume, mpClose, mpWake, mpErr, get wakeLock() { return wakeLock; }, MUS_LOAD, MUS_NAMES, MUS_LEVELS, musFor, musSvg, musBlock, get state() { return state; }, get flow() { return flow; }, workoutSummary, warmList, stretchList, WARM_MOVES, STRETCHES, STRETCH_LEVELS, openFlow, closeFlow, flowTick, plannedSets, SCHEMES, PAIN_AREAS, readinessFactor, blockProgression, T, MISS, I18N_KEYS, LANGS, wEvaluate, wPlan, wWarmup, epley, floorStep, eqLoads, fitDown, stepUp, stepDown, eqCombo, setMixed, bwTestDue, backupDue, renderReminders, techFor, figFor, renderBwProgress, BW_W, BW_PROGRAMS, TECH, FIG, figSvg, openTech, closeTech, wSwitchHint, wCurLoad, bwDays, bwFinish, bwStart, applyLang, weekComplete: (w) => weekComplete(state, state.cycle, w), cycleStats: () => cycleStats(state), bwPlan, ladderTop, ladderBase, armstrongT, evaluateAssist, assistPlan, assistTarget, ASSISTS, AUTO, fivePlan, FIVE_DAYS, startRest, stopRest, extendRest, ISO_EX, ISO_LEVELS, isoPlan, isoBegin, isoStop, isoRecord, isoFinish, isoHolds, isoT, isoClampT, renderIso, get isoBus() { return isoBus; } };
+window.__tracker = { est1rm, tmFrom1rm, setupOut, undoInfo, ytParse, get mp() { return mp; }, mpPlay, mpMin, mpResume, mpClose, mpWake, mpErr, get wakeLock() { return wakeLock; }, MUS_LOAD, MUS_NAMES, MUS_LEVELS, musFor, musSvg, musBlock, get state() { return state; }, get flow() { return flow; }, workoutSummary, warmList, stretchList, WARM_MOVES, STRETCHES, STRETCH_LEVELS, openFlow, closeFlow, flowTick, plannedSets, SCHEMES, PAIN_AREAS, readinessFactor, blockProgression, T, MISS, I18N_KEYS, LANGS, wEvaluate, wPlan, wWarmup, epley, floorStep, eqLoads, fitDown, stepUp, stepDown, eqCombo, setMixed, bwTestDue, backupDue, renderReminders, techFor, figFor, renderBwProgress, BW_W, BW_PROGRAMS, TECH, FIG, figSvg, openTech, closeTech, wSwitchHint, wCurLoad, bwDays, bwFinish, bwStart, applyLang, weekComplete: (w) => weekComplete(state, state.cycle, w), cycleStats: () => cycleStats(state), bwPlan, ladderTop, ladderBase, armstrongT, evaluateAssist, assistPlan, assistTarget, ASSISTS, AUTO, fivePlan, FIVE_DAYS, startRest, stopRest, extendRest, ISO_EX, ISO_LEVELS, isoPlan, isoBegin, isoStop, isoRecord, isoFinish, isoHolds, isoT, isoClampT, renderIso, get isoBus() { return isoBus; }, trackTm, e1rmPoints, e1rmTrend, liftChart, liftTrendText, save };
 })();
 </script>
 </body>
