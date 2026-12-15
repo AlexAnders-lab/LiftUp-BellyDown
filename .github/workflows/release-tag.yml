@@ -1,0 +1,91 @@
+# Автоматический тег и релиз после каждой выкладки в main.
+#
+# Версия берётся из APP_VERSION в index.html (так записано в CHANGELOG.md:
+# «Версия — значение APP_VERSION в index.html после слияния»).
+# Если тега vX.Y ещё нет, действие ставит его на коммит слияния и создаёт
+# релиз GitHub с текстом раздела «## X.Y — …» из CHANGELOG.md.
+# Если тег уже есть (например, PR без смены версии), действие ничего не делает.
+# Код приложения и сайт оно не трогает и сторонних действий не использует.
+
+name: Тег и релиз
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-tag
+  cancel-in-progress: false
+
+jobs:
+  tag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      SHA: ${{ github.sha }}
+    steps:
+      - name: Версия из index.html
+        id: ver
+        run: |
+          set -euo pipefail
+          gh api "repos/$REPO/contents/index.html?ref=$SHA" \
+            -H "Accept: application/vnd.github.raw" > index.html
+          ver=$(grep -oE "APP_VERSION *= *'[0-9]+(\.[0-9]+)+'" index.html | head -n1 | grep -oE "[0-9]+(\.[0-9]+)+" || true)
+          if [ -z "$ver" ]; then
+            echo "::error::APP_VERSION не найден в index.html"
+            exit 1
+          fi
+          echo "version=$ver" >> "$GITHUB_OUTPUT"
+          echo "Версия: $ver"
+
+      - name: Тег уже есть?
+        id: check
+        env:
+          TAG: v${{ steps.ver.outputs.version }}
+        run: |
+          set -euo pipefail
+          if gh api "repos/$REPO/releases/tags/$TAG" --silent 2>/dev/null; then
+            echo "Релиз $TAG уже есть — пропускаю."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Текст из CHANGELOG.md
+        if: steps.check.outputs.skip == 'false'
+        env:
+          VER: ${{ steps.ver.outputs.version }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$REPO/contents/CHANGELOG.md?ref=$SHA" \
+            -H "Accept: application/vnd.github.raw" > CHANGELOG.md
+          # Раздел «## X.Y — …» до следующего заголовка «## » или «---».
+          awk -v ver="$VER" '
+            index($0, "## " ver " — ") == 1 { on = 1; next }
+            on && (/^## / || /^---/) { exit }
+            on { print }
+          ' CHANGELOG.md | sed -e '/./,$!d' > notes.md
+          if [ ! -s notes.md ]; then
+            echo "В CHANGELOG.md нет раздела для версии $VER." > notes.md
+          fi
+          cat notes.md
+
+      - name: Тег и релиз
+        if: steps.check.outputs.skip == 'false'
+        env:
+          TAG: v${{ steps.ver.outputs.version }}
+        run: |
+          set -euo pipefail
+          # Если тег уже стоит, а релиза нет, релиз привяжется к существующему тегу.
+          gh release create "$TAG" \
+            --repo "$REPO" \
+            --target "$SHA" \
+            --title "$TAG" \
+            --notes-file notes.md
+          echo "Создан релиз $TAG на $SHA"
