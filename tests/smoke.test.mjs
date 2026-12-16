@@ -1169,5 +1169,79 @@ if (vge('10.14')) {
   old.w.close();
 }
 
+if (vge('10.15')) {
+  console.log('v10.15. талия и вес');
+  const DAY = 864e5, now = Date.now();
+  const st0 = { version: 9, setupDone: true, tm: { squat: 110, bench: 80, deadlift: 140, press: 50 }, logs: [], tab: 'today', disclaimerAt: 1, nameAsked: true, bw: { body: 0 } };
+  const { w, d, errors } = boot('', { 'silovoy-kontur-v5': JSON.stringify(st0) });
+  const tr = w.__tracker;
+  click(w, d.querySelector('[data-action="lang"][data-lang="ru"]'));
+  ok(Array.isArray(tr.state.body.logs) && tr.state.body.logs.length === 0 && tr.state.body.remind === true, 'новое поле: журнал пуст, напоминание включено');
+  ok(tr.bodyDue() && d.querySelector('#panel-today [data-action="body-go"]'), 'нет замеров — на «Сегодня» напоминание');
+  click(w, d.querySelector('#panel-today [data-action="body-snooze"]'));
+  ok(!tr.bodyDue() && !d.querySelector('#panel-today [data-action="body-go"]'), '«Напомнить завтра» убирает напоминание');
+  tr.state.body.snooze = 0; tr.save();
+  click(w, d.querySelector('[data-tab="today"]'));
+  click(w, d.querySelector('#panel-today [data-action="body-go"]'));
+  ok(tr.state.tab === 'progress' && d.getElementById('body-card'), '«Записать» открывает «Прогресс» с карточкой замера');
+  // пустой и неверный ввод
+  click(w, d.querySelector('[data-action="body-save"]'));
+  ok(tr.state.body.logs.length === 0 && /Впиши талию/.test(d.getElementById('toast-text').textContent), 'пустой замер не записывается');
+  d.getElementById('body-waist').value = '9'; click(w, d.querySelector('[data-action="body-save"]'));
+  ok(tr.state.body.logs.length === 0 && /Проверь числа/.test(d.getElementById('toast-text').textContent), 'талия 9 см — отказ с подсказкой');
+  // нормальный замер
+  d.getElementById('body-waist').value = '94,5'; d.getElementById('body-weight').value = '86.2';
+  click(w, d.querySelector('[data-action="body-save"]'));
+  const L = tr.state.body.logs;
+  ok(L.length === 1 && L[0].waist === 94.5 && L[0].weight === 86.2 && L[0].day === tr.localDay(), 'замер записан (запятая тоже понимается): ' + JSON.stringify(L[0]));
+  ok(tr.state.bw.body === 86.2, 'вес тела для турника обновился');
+  ok(!tr.bodyDue(), 'после замера напоминания нет');
+  ok(/Обновить сегодняшний замер/.test(d.getElementById('body-card').textContent), 'повторно сегодня — «Обновить»');
+  d.getElementById('body-waist').value = ''; d.getElementById('body-weight').value = '85.9';
+  click(w, d.querySelector('[data-action="body-save"]'));
+  ok(tr.state.body.logs.length === 1 && tr.state.body.logs[0].weight === 85.9 && tr.state.body.logs[0].waist === 94.5, 'второй раз в тот же день: заменил вес, талию сохранил');
+  // история за 5 недель — тренд и графики
+  tr.state.body.logs = [0, 1, 2, 3, 4].map(i => ({ t: now - (35 - i * 7) * DAY, day: tr.localDay(now - (35 - i * 7) * DAY), waist: 98 - i, weight: 90 - i * 0.5 })).concat([tr.state.body.logs[0]]);
+  tr.save(); click(w, d.querySelector('[data-tab="progress"]'));
+  const dW = tr.bodyDelta('waist'), dM = tr.bodyDelta('weight');
+  ok(dW && dW.d === -2.5 && dW.days === 28 && dM && dM.d === -3.6, 'изменение примерно за 4 недели: ' + JSON.stringify([dW, dM]));
+  ok(/За 28 дн\.: талия −2,5 см, вес −3,6 кг/.test(d.getElementById('body-card').textContent), 'карточка пишет изменение талии и веса');
+  ok($$(d, '#body-card .chart svg').length === 2, 'два графика: талия и вес');
+  ok($$(d, '#body-card [data-action="body-del"]').length === 5, 'в списке последние 5 замеров');
+  // напоминание через неделю
+  ok(!tr.bodyDue(now) && tr.bodyDue(now + 7 * DAY), 'напоминание снова через 7 дней');
+  // удаление
+  const n0 = tr.state.body.logs.length;
+  click(w, d.querySelector('#body-card [data-action="body-del"]'));
+  ok(tr.state.body.logs.length === n0 - 1, 'замер удаляется');
+  // переключатель в «Ещё»
+  click(w, d.querySelector('[data-tab="more"]'));
+  const sw = d.querySelector('[data-action="body-remind"]');
+  ok(sw && sw.checked, 'в «Ещё» переключатель напоминания о замере');
+  sw.checked = false; sw.dispatchEvent(new w.Event('change', { bubbles: true }));
+  ok(tr.state.body.remind === false && !tr.bodyDue(now + 30 * DAY), 'выключено — не напоминаем');
+  tr.state.body.remind = true; tr.state.body.snooze = 0; tr.state.body.logs = []; tr.save();
+  // переводы
+  for (const lang of ['uk', 'en', 'he', 'ar']) {
+    click(w, d.getElementById('lang-btn')); click(w, d.querySelector(`[data-action="lang"][data-lang="${lang}"]`));
+    tr.MISS.clear();
+    click(w, d.querySelector('[data-tab="today"]')); click(w, d.querySelector('[data-tab="progress"]')); click(w, d.querySelector('[data-tab="more"]'));
+    for (const k of ['Проверь числа: талия {0}–{1} см, вес {2}–{3} кг', 'Впиши талию, вес или оба', 'Замер записан', 'Удалить этот замер?', 'талия {0} см', 'вес {0} кг', 'За {0} дн.: {1}', 'Последний замер: {0}.', 'Обновить сегодняшний замер', 'Талия', 'Вес', 'см']) tr.T(k);
+    ok(tr.MISS.size === 0, `${lang}: талия и вес переведены: ` + [...tr.MISS].join(' | '));
+  }
+  click(w, d.getElementById('lang-btn')); click(w, d.querySelector('[data-action="lang"][data-lang="ru"]'));
+  ok(errors.length === 0, 'v10.15: нет ошибок JS: ' + errors.join(' | '));
+  w.close();
+  // до стартовых максимумов не напоминаем; старые и испорченные данные
+  const nb = boot();
+  ok(!nb.w.__tracker.bodyDue(), 'новый пользователь до максимумов — без напоминания о замере');
+  nb.w.close();
+  const old = boot('', { 'silovoy-kontur-v5': JSON.stringify({ version: 9, tm: { squat: 140, bench: 90, deadlift: 125, press: 45 }, logs: [], body: { logs: [{ t: 5, waist: 'x', weight: 500 }, { t: 1700000000000, waist: 92, weight: 0 }, { t: 1700000100000, waist: 91, weight: 84 }, 'мусор'], remind: false } }) });
+  const ob = old.w.__tracker.state.body;
+  ok(ob.logs.length === 1 && ob.logs[0].waist === 91 && ob.logs[0].weight === 84 && ob.remind === false, 'обновление: мусор отброшен, один замер на день: ' + JSON.stringify(ob));
+  ok(old.errors.length === 0, 'обновление без ошибок: ' + old.errors.join(' | '));
+  old.w.close();
+}
+
 console.log(`\n${passes} проверок прошло, ${failures} не прошло`);
 process.exit(failures ? 1 : 0);

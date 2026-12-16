@@ -730,7 +730,7 @@
 <div class="sheet-wrap" id="flow" hidden><div class="sheet flow" role="dialog" aria-modal="true" aria-labelledby="flow-title" id="flow-body"></div></div>
 <div class="sheet-wrap" id="sheet" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" id="sheet-body"></div></div>
 
-<script src="i18n.js?v=10.14"></script>
+<script src="i18n.js?v=10.15"></script>
 <script>
 (() => {
   'use strict';
@@ -1091,7 +1091,7 @@
     formUrl: '',
     fields: { rating: '', minus: '', add: '', remove: '', meta: '' },
   };
-  const APP_VERSION = '10.14';
+  const APP_VERSION = '10.15';
 
   // Справочники → живые переводы
   loc(EX, ['name']); loc(DAYS, ['title', 'place', 'sub', 'short']); locMap(LEVELS); locMap(SRC);
@@ -1218,6 +1218,8 @@
     // v10.14: недобор в подходе «+» (5/3/1). stall: id → { at, week, cycle, reps, need, load, tm, count, dismissed }
     stallOn: true,
     stall: {},
+    // v10.15: замеры раз в неделю. logs: [{ t, day, waist (см, 0 — нет), weight (кг, 0 — нет) }], новые в конце
+    body: { logs: [], remind: true, snooze: 0 },
     readiness: { sleep: 7, fatigue: 3, pain: { shoulder: 0, back: 0, knee: 0, elbow: 0, wrist: 0 }, longShift: false, setOn: null },
     scheme: '531',      // схема рабочих подходов: 531 | 5x5 | 3x3
     name: '',           // как обращаться к пользователю (спрашиваем один раз)
@@ -1263,6 +1265,10 @@
   const fmtDate = ts => new Intl.DateTimeFormat(locale(), { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).format(new Date(ts));
   const fmtNum = v => Math.round(Number(v) || 0).toLocaleString(locale());
   const today = () => new Date().toISOString().slice(0, 10);
+  // v10.15: местная дата (замер в 00:30 по Израилю — это сегодня, а не вчера по UTC)
+  const localDay = (t = Date.now()) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  const BODY_WAIST = [40, 200], BODY_WEIGHT = [30, 300], BODY_MAX = 400;
+  const bodyVal = (v, [lo, hi]) => { const n = Math.round(num(v) * 10) / 10; return n >= lo && n <= hi ? n : 0; };
   const $ = id => document.getElementById(id);
   const KG = () => T('кг');
 
@@ -1413,6 +1419,19 @@
         reps: clamp(Math.round(num(x.reps)), 0, 50), need: clamp(Math.round(num(x.need)), 1, 50), load: Math.max(0, Math.min(num(x.load), 600)),
         tm: Math.min(num(x.tm), 600), count: Math.max(1, Math.round(num(x.count)) || 1), dismissed: !!x.dismissed };
     });
+    // v10.15: замеры талии и веса. У старых версий нет — пустой журнал.
+    {
+      const rb = isObj(raw.body) ? raw.body : {};
+      const byDay = {};
+      (Array.isArray(rb.logs) ? rb.logs : []).forEach(x => {
+        if (!isObj(x) || !(num(x.t) > 0)) return;
+        const waist = bodyVal(x.waist, BODY_WAIST), weight = bodyVal(x.weight, BODY_WEIGHT);
+        if (!waist && !weight) return;
+        const day = /^\d{4}-\d{2}-\d{2}$/.test(x.day) ? x.day : localDay(num(x.t));
+        byDay[day] = { t: num(x.t), day, waist, weight };
+      });
+      s.body = { logs: Object.values(byDay).sort((a, b) => a.t - b.t).slice(-BODY_MAX), remind: rb.remind !== false, snooze: Math.max(0, num(rb.snooze)) };
+    }
     s.version = 9;
     return s;
   }
@@ -2777,6 +2796,52 @@
       ${liftChart(cur)}${liftTrendText(cur)}`;
   }
 
+  /* ---------- v10.15: талия и вес раз в неделю ----------
+     Один замер в день (повторный в тот же день заменяет). Вес из замера становится весом тела для турника и брусьев.
+     Напоминание на «Сегодня», если последнему замеру 7+ дней. Сравнение — с замером примерно 4 недели назад. */
+  const bodyLast = () => { const L = state.body.logs; return L[L.length - 1] || null; };
+  function bodyDue(now = Date.now()) {
+    if (BAR_ONLY || !state.body.remind || !state.setupDone || now < num(state.body.snooze)) return false;
+    const last = bodyLast();
+    return !last || now - last.t >= 7 * 864e5 - 6 * 36e5; // неделя минус 6 часов: в тот же день недели уже напоминаем
+  }
+  function bodyDelta(key) {
+    const L = state.body.logs.filter(x => x[key] > 0); if (L.length < 2) return null;
+    const last = L[L.length - 1], ref = L.filter(x => x.t <= last.t - 25 * 864e5);
+    const base = ref.length ? ref[ref.length - 1] : L[0];
+    return { d: Math.round((last[key] - base[key]) * 10) / 10, days: Math.round((last.t - base.t) / 864e5) };
+  }
+  const signed = v => (v > 0 ? '+' : v < 0 ? '−' : '±') + kg(Math.abs(v));
+  function bodyCard() {
+    const L = state.body.logs, last = bodyLast(), todayRow = last && last.day === localDay() ? last : null;
+    const dW = bodyDelta('waist'), dM = bodyDelta('weight');
+    const trend = [dW && T('талия {0} см', [signed(dW.d)]), dM && T('вес {0} кг', [signed(dM.d)])].filter(Boolean);
+    const days = Math.max(dW ? dW.days : 0, dM ? dM.days : 0);
+    const pts = key => L.filter(x => x[key] > 0).slice(-52).map(x => ({ t: x.t, v: x[key] }));
+    const list = L.slice(-5).reverse().map(x => `<div class="mini-row"><span>${esc(new Intl.DateTimeFormat(locale(), { day: '2-digit', month: '2-digit', year: '2-digit' }).format(new Date(x.t)))}</span><span class="muted">${[x.waist ? T('{0} см', [kg(x.waist)]) : '', x.weight ? T('{0} кг', [kg(x.weight)]) : ''].filter(Boolean).join(' · ')} <button class="linkbtn" data-action="body-del" data-id="${x.t}" aria-label="${T('Удалить замер')}">${T('удалить')}</button></span></div>`).join('');
+    return `<article class="card" id="body-card"><h2>${T('Талия и вес')}</h2>
+      <p class="xs muted">${T('Раз в неделю, утром до еды. Талию мерь на середине между нижним ребром и тазовой костью, на спокойном выдохе, каждый раз одинаково.')}</p>
+      <div class="field"><label for="body-waist">${T('Талия, см')}</label><input id="body-waist" class="num-in" type="text" inputmode="decimal" autocomplete="off" value="${todayRow && todayRow.waist ? todayRow.waist : ''}" placeholder="${last && last.waist ? kg(last.waist).replace(',', '.') : '90'}"></div>
+      <div class="field"><label for="body-weight">${T('Вес, кг')}</label><input id="body-weight" class="num-in" type="text" inputmode="decimal" autocomplete="off" value="${todayRow && todayRow.weight ? todayRow.weight : ''}" placeholder="${last && last.weight ? kg(last.weight).replace(',', '.') : '80'}"></div>
+      <button class="btn primary block" data-action="body-save">${todayRow ? T('Обновить сегодняшний замер') : T('Записать замер')}</button>
+      ${trend.length ? `<p class="small">${T('За {0} дн.: {1}', [days, trend.join(', ')])}</p>` : ''}
+      ${lineChart(pts('waist'), T('Талия'), ` ${T('см')}`)}${lineChart(pts('weight'), T('Вес'), ` ${T('кг')}`)}
+      ${L.length ? `<div class="mini-list">${list}</div>` : `<p class="xs muted">${T('График появится после двух замеров.')}</p>`}
+      <p class="xs muted">${T('Вес из замера становится весом тела для турника и брусьев.')}</p></article>`;
+  }
+  function bodySave() {
+    const wIn = $('body-waist'), mIn = $('body-weight');
+    const rawW = wIn ? wIn.value.trim().replace(',', '.') : '', rawM = mIn ? mIn.value.trim().replace(',', '.') : '';
+    const waist = rawW ? bodyVal(rawW, BODY_WAIST) : 0, weight = rawM ? bodyVal(rawM, BODY_WEIGHT) : 0;
+    if ((rawW && !waist) || (rawM && !weight)) { toast(T('Проверь числа: талия {0}–{1} см, вес {2}–{3} кг', [BODY_WAIST[0], BODY_WAIST[1], BODY_WEIGHT[0], BODY_WEIGHT[1]])); return; }
+    if (!waist && !weight) { toast(T('Впиши талию, вес или оба')); return; }
+    const now = Date.now(), day = localDay(now), L = state.body.logs, last = L[L.length - 1];
+    if (last && last.day === day) { last.t = now; if (waist) last.waist = waist; if (weight) last.weight = weight; }
+    else L.push({ t: now, day, waist, weight });
+    state.body.logs = L.slice(-BODY_MAX); state.body.snooze = 0;
+    if (weight) state.bw.body = weight;
+    save(); render(); toast(T('Замер записан'));
+  }
   function renderProgress() {
     if (BAR_ONLY) { $('panel-progress').innerHTML = renderBwProgress() || `<article class="card"><p class="small muted">${T('Пока нет тренировок на турнике.')}</p></article>`; return; }
     const st = cycleStats(state), logs = state.logs;
@@ -2798,6 +2863,7 @@
       <article class="card"><h2>${T('Расчётный 1ПМ и TM')}</h2>
         ${liftChartCard()}
         <div class="metrics">${Object.keys(EX).map(id => `<div class="metric"><span><i class="dot" style="background:${LIFT_COLOR[id]}" aria-hidden="true"></i>${esc(EX[id].name)}</span><strong>${best[id] ? kg(round(best[id])) + T(' кг') : '—'}</strong><span>${T('TM {0} кг', [kg(state.tm[id])])}</span></div>`).join('')}</div></article>
+      ${bodyCard()}
       <article class="card"><h2>${T('Цикл {0}', [state.cycle])}</h2>
         <div class="bignums">
           <div><strong>${st.main}</strong><span>${T('из {0} обязательных A+B', [st.required])}</span></div>
@@ -3056,7 +3122,9 @@
     const showBackup = (except == null ? !BAR_ONLY : BAR_ONLY) && backupDue();
     const backup = showBackup ? `<div class="notice"><b>${T('Пора сделать резервную копию.')}</b> ${num(state.ui.lastBackup) ? T('Последняя копия: {0}.', [fmtDate(state.ui.lastBackup)]) : T('Копию ещё не делали.')} ${T('Данные хранятся только на этом телефоне — файл копии пригодится при смене или потере телефона.')}
       <div class="row" style="gap:8px;margin-top:8px"><button class="btn primary grow" data-action="export">${T('Сделать копию')}</button><button class="btn grow" data-action="backup-snooze">${T('Напомнить через неделю')}</button></div></div>` : '';
-    const all = [...tests, backup].filter(Boolean);
+    const body = except == null && bodyDue() ? `<div class="notice"><b>${T('Пора замер: талия и вес.')}</b> ${bodyLast() ? T('Последний замер: {0}.', [fmtDate(bodyLast().t)]) : T('Замеров ещё не было.')} ${T('Раз в неделю достаточно, чтобы видеть тренд.')}
+      <div class="row" style="gap:8px;margin-top:8px"><button class="btn primary grow" data-action="body-go">${T('Записать')}</button><button class="btn grow" data-action="body-snooze">${T('Напомнить завтра')}</button></div></div>` : '';
+    const all = [...tests, body, backup].filter(Boolean);
     return all.length ? `<article class="card" aria-label="${T('Напоминания')}" style="display:grid;gap:8px">${all.join('')}</article>` : '';
   }
 
@@ -3192,6 +3260,7 @@
         <label class="small" for="name-edit">${T('Как к тебе обращаться')}</label>
         <div class="row"><input id="name-edit" class="grow" type="text" maxlength="30" autocomplete="given-name" value="${esc(state.name)}" placeholder="${T('Имя')}"><button class="btn" data-action="name-edit">${T('Сохранить')}</button></div>
         <label class="switch"><span>${T('Напоминать о разминке перед тренировкой')}</span><input type="checkbox" data-action="warm-remind" ${state.warm.remind ? 'checked' : ''}></label>
+        <label class="switch"><span>${T('Напоминать раз в неделю о замере талии и веса')}</span><input type="checkbox" data-action="body-remind" ${state.body.remind ? 'checked' : ''}></label>
         <p class="xs muted">${T('Разминка до тренировки — динамическая, около 5 минут. Растяжка — после, её предлагает итог тренировки.')}</p>
         <label class="switch"><span>${T('Не гасить экран во время тренировки')}</span><input type="checkbox" data-action="mp-wake" ${state.music.wake ? 'checked' : ''}></label>
       </article>`}
@@ -3674,6 +3743,10 @@
       case 'disc-ok': state.disclaimerAt = Date.now(); break;
       case 'prog-lift': if (!EX[id]) return; state.ui.progLift = id; break;
       case 'stall-apply': return stallApply(id);
+      case 'body-save': return bodySave();
+      case 'body-go': state.tab = 'progress'; save(); render(); { const c = $('body-card'); if (c && c.scrollIntoView) c.scrollIntoView({ block: 'start' }); } return;
+      case 'body-snooze': state.body.snooze = Date.now() + 864e5; break;
+      case 'body-del': if (!confirm(T('Удалить этот замер?'))) return; state.body.logs = state.body.logs.filter(x => String(x.t) !== String(el.dataset.id)); break;
       case 'stall-dismiss': if (!state.stall || !state.stall[id]) return; state.stall[id].dismissed = true; toast(T('TM оставили. Без роста в конце блока, пока «+» не выйдет.')); break;
       case 'warm-go': { const list = warmList(); openFlow({ kind: 'warm', list, i: 0, left: 0, run: false, round: 1, skipped: skippedAreas(Object.keys(WARM_MOVES), WARM_MOVES) }); return; }
       case 'warm-skip': state.warm.on = today(); state.warm.status = 'skip'; save(); render(); toast(T('Разминка пропущена. Напоминание можно выключить в «Ещё».')); return;
@@ -3924,6 +3997,7 @@
     if (el.dataset.action === 'stall-on') { state.stallOn = el.checked; save(); render(); toast(el.checked ? T('Подсказка о недоборе включена') : T('Подсказка о недоборе выключена')); return; }
     if (el.dataset.action === 'auto-assist') { state.autoAssist = el.checked; save(); render(); toast(el.checked ? T('Авто-перерасчёт включён') : T('Авто-перерасчёт выключен')); return; }
     if (el.dataset.action === 'warm-remind') { state.warm.remind = el.checked; save(); render(); return; }
+    if (el.dataset.action === 'body-remind') { state.body.remind = el.checked; save(); render(); return; }
     if (el.dataset.action === 'mp-wake') { state.music.wake = el.checked; document.querySelectorAll('[data-action="mp-wake"]').forEach(b => { b.checked = el.checked; }); save(); mpWake(); return; }
     if (el.dataset.action === 'r-shift') { state.readiness.longShift = el.checked; state.readiness.setOn = today(); state.ui.readinessOpen = true; save(); render(); return; }
     if (el.id === 'import-file' && el.files && el.files[0]) {
@@ -4102,7 +4176,7 @@
   });
 
   // Для автотестов
-window.__tracker = { est1rm, tmFrom1rm, setupOut, undoInfo, ytParse, get mp() { return mp; }, mpPlay, mpMin, mpResume, mpClose, mpWake, mpErr, get wakeLock() { return wakeLock; }, MUS_LOAD, MUS_NAMES, MUS_LEVELS, musFor, musSvg, musBlock, get state() { return state; }, get flow() { return flow; }, workoutSummary, warmList, stretchList, WARM_MOVES, STRETCHES, STRETCH_LEVELS, openFlow, closeFlow, flowTick, plannedSets, SCHEMES, PAIN_AREAS, readinessFactor, blockProgression, T, MISS, I18N_KEYS, LANGS, wEvaluate, wPlan, wWarmup, epley, floorStep, eqLoads, fitDown, stepUp, stepDown, eqCombo, setMixed, bwTestDue, backupDue, renderReminders, techFor, figFor, renderBwProgress, BW_W, BW_PROGRAMS, TECH, FIG, figSvg, openTech, closeTech, wSwitchHint, wCurLoad, bwDays, bwFinish, bwStart, applyLang, weekComplete: (w) => weekComplete(state, state.cycle, w), cycleStats: () => cycleStats(state), bwPlan, ladderTop, ladderBase, armstrongT, evaluateAssist, assistPlan, assistTarget, ASSISTS, AUTO, fivePlan, FIVE_DAYS, startRest, stopRest, extendRest, ISO_EX, ISO_LEVELS, isoPlan, isoBegin, isoStop, isoRecord, isoFinish, isoHolds, isoT, isoClampT, renderIso, get isoBus() { return isoBus; }, trackTm, e1rmPoints, e1rmTrend, liftChart, liftTrendText, save, evaluateStall, stallOpen, stallNewTm, stallCard, stallApply, finishSession };
+window.__tracker = { est1rm, tmFrom1rm, setupOut, undoInfo, ytParse, get mp() { return mp; }, mpPlay, mpMin, mpResume, mpClose, mpWake, mpErr, get wakeLock() { return wakeLock; }, MUS_LOAD, MUS_NAMES, MUS_LEVELS, musFor, musSvg, musBlock, get state() { return state; }, get flow() { return flow; }, workoutSummary, warmList, stretchList, WARM_MOVES, STRETCHES, STRETCH_LEVELS, openFlow, closeFlow, flowTick, plannedSets, SCHEMES, PAIN_AREAS, readinessFactor, blockProgression, T, MISS, I18N_KEYS, LANGS, wEvaluate, wPlan, wWarmup, epley, floorStep, eqLoads, fitDown, stepUp, stepDown, eqCombo, setMixed, bwTestDue, backupDue, renderReminders, techFor, figFor, renderBwProgress, BW_W, BW_PROGRAMS, TECH, FIG, figSvg, openTech, closeTech, wSwitchHint, wCurLoad, bwDays, bwFinish, bwStart, applyLang, weekComplete: (w) => weekComplete(state, state.cycle, w), cycleStats: () => cycleStats(state), bwPlan, ladderTop, ladderBase, armstrongT, evaluateAssist, assistPlan, assistTarget, ASSISTS, AUTO, fivePlan, FIVE_DAYS, startRest, stopRest, extendRest, ISO_EX, ISO_LEVELS, isoPlan, isoBegin, isoStop, isoRecord, isoFinish, isoHolds, isoT, isoClampT, renderIso, get isoBus() { return isoBus; }, trackTm, e1rmPoints, e1rmTrend, liftChart, liftTrendText, save, evaluateStall, stallOpen, stallNewTm, stallCard, stallApply, finishSession, bodyDue, bodyDelta, bodySave, localDay };
 })();
 </script>
 </body>
