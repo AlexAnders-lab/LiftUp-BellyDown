@@ -418,6 +418,9 @@
     .plate-hero { display: grid; gap: 6px; background: var(--surface2); border-radius: 16px; padding: 12px 14px; }
     .plate-hero .load { font-size: 2.25rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
     .plate-hero .load small { font-size: 1rem; font-weight: 600; color: var(--muted); margin-inline-start: 4px; }
+    .plate-dot { display: inline-block; width: 8px; height: 20px; border-radius: 3px; vertical-align: middle; margin-inline-end: 8px; box-sizing: border-box; }
+    .gear-row { margin: 4px 0; }
+    .plate-short { color: var(--danger); font-weight: 600; }
     .plate-note { font-size: .8125rem; color: var(--muted); font-variant-numeric: tabular-nums; }
     .set-plan .plates.mini { margin-top: 4px; }
     .plan-lift { display: grid; gap: 4px; padding: 8px 0; border-top: 1px solid var(--line); }
@@ -753,7 +756,7 @@
 <div class="sheet-wrap" id="flow" hidden><div class="sheet flow" role="dialog" aria-modal="true" aria-labelledby="flow-title" id="flow-body"></div></div>
 <div class="sheet-wrap" id="sheet" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" id="sheet-body"></div></div>
 
-<script src="i18n.js?v=10.17"></script>
+<script src="i18n.js?v=10.18"></script>
 <script>
 (() => {
   'use strict';
@@ -1114,7 +1117,7 @@
     formUrl: '',
     fields: { rating: '', minus: '', add: '', remove: '', meta: '' },
   };
-  const APP_VERSION = '10.17';
+  const APP_VERSION = '10.18';
 
   // Справочники → живые переводы
   loc(EX, ['name']); loc(DAYS, ['title', 'place', 'sub', 'short']); locMap(LEVELS); locMap(SRC);
@@ -1261,6 +1264,8 @@
     body: { logs: [], remind: true, snooze: 0 },
     // v10.16: отметка RIR (сколько повторов осталось в запасе) в подходе «+»
     rirOn: true,
+    // v10.18: свой гриф и набор блинов. pairs: вес блина → сколько пар (-1 — сколько угодно, 0 — нет)
+    gear: { bar: 20, pairs: { '25': -1, '20': -1, '15': -1, '10': -1, '5': -1, '2.5': -1, '1.25': -1 } },
     readiness: { sleep: 7, fatigue: 3, pain: { shoulder: 0, back: 0, knee: 0, elbow: 0, wrist: 0 }, longShift: false, setOn: null },
     scheme: '531',      // схема рабочих подходов: 531 | 5x5 | 3x3
     name: '',           // как обращаться к пользователю (спрашиваем один раз)
@@ -1301,6 +1306,10 @@
   const kg = v => String(Math.round(Number(v) * 10) / 10).replace('.', (LANGS[LANG] || LANGS.ru).dec);
   const num = (v, d = 0) => { const n = Number(String(v).replace(',', '.')); return Number.isFinite(n) ? n : d; };
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  // v10.18: гриф и блины пользователя
+  const GEAR_SIZES = [25, 20, 15, 10, 5, 2.5, 1.25];
+  const BAR_MIN = 5, BAR_MAX = 30, BAR_PRESETS = [20, 15, 10];
+  const PAIR_STEPS = [0, 1, 2, 3, 4, 5, 6, -1];
   const fmt = sec => { const t = Math.max(0, Math.floor(Number(sec) || 0)); return [Math.floor(t / 3600), Math.floor(t % 3600 / 60), t % 60].map(x => String(x).padStart(2, '0')).join(':'); };
   const locale = () => (LANGS[LANG] || LANGS.ru).loc;
   const fmtDate = ts => new Intl.DateTimeFormat(locale(), { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).format(new Date(ts));
@@ -1458,6 +1467,13 @@
     // v10.14: недобор в «+». У старых версий нет — начинаем с пустого.
     if (typeof raw.stallOn === 'boolean') s.stallOn = raw.stallOn;
     if (typeof raw.rirOn === 'boolean') s.rirOn = raw.rirOn;
+    // v10.18: гриф и блины. У старых версий нет — гриф 20 кг и все блины без ограничений, как раньше.
+    s.gear = clone(DEFAULTS.gear);
+    if (isObj(raw.gear)) {
+      const b = Number(raw.gear.bar);
+      if (Number.isFinite(b) && b >= BAR_MIN && b <= BAR_MAX) s.gear.bar = Math.round(b * 2) / 2;
+      if (isObj(raw.gear.pairs)) GEAR_SIZES.forEach(g => { const v = Number(raw.gear.pairs[String(g)]); if (PAIR_STEPS.includes(v)) s.gear.pairs[String(g)] = v; });
+    }
     s.stall = {};
     if (isObj(raw.stall)) Object.keys(EX).forEach(id => {
       const x = raw.stall[id];
@@ -2119,7 +2135,7 @@
       toast(T('Веса пересчитаны от максимумов'));
     } else if (kind === 'settings') {
       const D = clone(DEFAULTS);
-      ['timers', 'scheme', 'warm', 'stretchLevel', 'music', 'autoAssist', 'stallOn', 'rirOn', 'selected', 'readiness'].forEach(k => { state[k] = D[k]; });
+      ['timers', 'scheme', 'warm', 'stretchLevel', 'music', 'autoAssist', 'stallOn', 'rirOn', 'gear', 'selected', 'readiness'].forEach(k => { state[k] = D[k]; });
       ['on', 'sound', 'bells', 'marks', 'silent'].forEach(k => { state.iso[k] = D.iso[k]; });
       toast(T('Настройки сброшены'));
     }
@@ -2482,22 +2498,48 @@
     `<button type="button" data-action="${action}" data-delta="1" ${opts} aria-label="${T('{0}: больше', [esc(label)])}">+</button></div>`;
 
   /* ---------- v10 «Плита»: схема блинов на штанге ---------- */
-  const BAR_KG = 20;
-  const PLATE_KG = [25, 20, 15, 10, 5, 2.5, 1.25];
+  const BAR_KG = 20; // гриф по умолчанию
+  const PLATE_KG = GEAR_SIZES;
   const PLATE_CLS = { 25: 'p25', 20: 'p20', 15: 'p15', 10: 'p10', 5: 'p5', 2.5: 'p2', 1.25: 'p1' };
-  // Блины на одну сторону грифа 20 кг, от тяжёлых к лёгким (жадно, вес уже кратен 2,5)
-  function platesFor(load) {
-    let side = Math.round((num(load) - BAR_KG) / 2 * 100) / 100;
-    const out = [];
-    if (!(side > 0)) return out;
-    for (const p of PLATE_KG) while (side >= p - 1e-9) { out.push(p); side = Math.round((side - p) * 100) / 100; }
-    return out;
+  const barKg = () => { const b = num(state.gear && state.gear.bar); return b >= BAR_MIN && b <= BAR_MAX ? b : BAR_KG; };
+  const pairsOf = p => { const v = state.gear && state.gear.pairs ? state.gear.pairs[String(p)] : -1; return PAIR_STEPS.includes(v) ? v : -1; };
+  const plateNum = p => new Intl.NumberFormat(locale(), { maximumFractionDigits: 2 }).format(p);
+  // v10.18: блины на одну сторону грифа пользователя из его набора, от тяжёлых к лёгким.
+  // Если точно не собрать — самый тяжёлый вес не больше нужного, short — сколько не хватает на сторону.
+  function platesFit(load) {
+    const side = (num(load) - barKg()) / 2;
+    if (!(side > 0)) return { list: [], short: 0 };
+    const U = 1.25, target = Math.floor(side / U + 1e-6);
+    const sizes = PLATE_KG.map(p => ({ p, u: Math.round(p / U), n: pairsOf(p) })).filter(x => x.n !== 0);
+    const memo = new Map();
+    const best = (i, rem) => {
+      if (i === sizes.length || rem === 0) return { sum: 0, k: [] };
+      const key = i * 10000 + rem;
+      if (memo.has(key)) return memo.get(key);
+      const { u, n } = sizes[i];
+      const max = Math.min(n < 0 ? Infinity : n, Math.floor(rem / u));
+      let b = null;
+      for (let c = max; c >= 0; c--) {
+        const r = best(i + 1, rem - c * u), sum = r.sum + c * u;
+        if (!b || sum > b.sum) b = { sum, k: [c, ...r.k] };
+        if (b.sum === rem) break;
+      }
+      memo.set(key, b);
+      return b;
+    };
+    const r = best(0, target), list = [];
+    r.k.forEach((c, i) => { for (let j = 0; j < c; j++) list.push(sizes[i].p); });
+    const short = Math.round((side - r.sum * U) * 100) / 100;
+    return { list, short: short > 0.001 ? short : 0 };
   }
+  const platesFor = load => platesFit(load).list;
   window.__plates = platesFor;
+  const shortText = f => f.short ? T('не хватает {0} кг на сторону', [kg(f.short)]) : '';
   function plateText(load) {
-    const ps = platesFor(load);
-    if (num(load) <= BAR_KG) return T('Только гриф');
-    return T('На сторону: {0}', [ps.map(p => new Intl.NumberFormat(locale(), { maximumFractionDigits: 2 }).format(p)).join(' + ')]);
+    if (num(load) <= barKg()) return T('Только гриф');
+    const f = platesFit(load);
+    const t = f.list.length ? T('На сторону: {0}', [f.list.map(plateNum).join(' + ')]) : T('Только гриф');
+    return f.short ? `${t} · ${shortText(f)}` : t;
   }
   function plateStrip(load, size = 'mini') {
     const ps = platesFor(load);
@@ -2505,7 +2547,7 @@
   }
   function plateHero(load, caption) {
     return `<div class="plate-hero"><div class="row between"><div class="load">${kg(load)}<small>${T('кг')}</small></div>${caption ? `<span class="small muted">${caption}</span>` : ''}</div>
-      ${plateStrip(load, 'big')}<div class="plate-note">${esc(plateText(load))} · ${T('гриф {0} кг', [BAR_KG])}</div></div>`;
+      ${plateStrip(load, 'big')}<div class="plate-note">${esc(plateText(load))} · ${T('гриф {0} кг', [kg(barKg())])}</div></div>`;
   }
   // Текущий подход: первый не отмеченный (сначала разминка, потом рабочие)
   function curSetCard(id, sets) {
@@ -2514,11 +2556,33 @@
     const x = nx || list[list.length - 1];
     if (!x) return '';
     const lbl = !nx ? T('Все подходы отмечены') : x.part === 'warmup' ? T('Разминка {0} · {1}', [x.i + 1, x.label]) : T('Рабочий {0} · {1}%', [x.i + 1, x.percent]);
-    const ps = platesFor(x.load);
+    const f = platesFit(x.load), ps = f.list;
     return `<div class="cur-set"><span class="small muted">${esc(lbl)}</span>
       <div class="cur-load">${kg(x.load)}<small> ${T('кг')}${x.reps ? ` × ${x.reps}${x.amrap ? '+' : ''}` : ''}</small></div>
-      <div class="plates big" role="img" aria-label="${esc(plateText(x.load))}"><span class="sleeve"></span><span class="collar"></span>${ps.map(p => `<span class="plate ${PLATE_CLS[p]}">${new Intl.NumberFormat(locale(), { maximumFractionDigits: 2 }).format(p)}</span>`).join('')}<span class="tip"></span></div>
-      <span class="small muted">${num(x.load) <= BAR_KG ? T('Только гриф') : T('на каждую сторону грифа {0} кг', [BAR_KG])}</span></div>`;
+      <div class="plates big" role="img" aria-label="${esc(plateText(x.load))}"><span class="sleeve"></span><span class="collar"></span>${ps.map(p => `<span class="plate ${PLATE_CLS[p]}">${plateNum(p)}</span>`).join('')}<span class="tip"></span></div>
+      <span class="small muted">${num(x.load) <= barKg() ? T('Только гриф') : T('на каждую сторону грифа {0} кг', [kg(barKg())])}</span>${f.short ? `<span class="small plate-short">${esc(shortText(f))}</span>` : ''}</div>`;
+  }
+  // v10.18: карточка «Гриф и блины» в «Ещё»
+  let gearCalc = '';
+  const pairsTxt = n => n < 0 ? '∞' : String(n);
+  function gearCalcOut() {
+    const v = num(gearCalc, NaN);
+    if (!String(gearCalc).trim() || !Number.isFinite(v) || v <= 0 || v > 500) return '';
+    return plateHero(v);
+  }
+  function gearCard() {
+    const bar = barKg();
+    return `<article class="card" id="gear-settings"><h3>${T('Гриф и блины')}</h3>
+      <p class="small muted">${T('Схема блинов и подсказка «на сторону» считаются от твоего грифа и твоего набора блинов.')}</p>
+      <div class="row between" style="margin:6px 0"><span class="small">${T('Гриф')}</span>${stepper('gear-bar', `${kg(bar)} ${T('кг')}`, T('Гриф'))}</div>
+      <div class="chips">${BAR_PRESETS.map(b => `<button class="chip" data-action="gear-bar-set" data-id="${b}" aria-pressed="${bar === b}">${kg(b)} ${T('кг')}</button>`).join('')}</div>
+      <p class="small" style="margin:12px 0 4px">${T('Сколько пар каждого блина')}</p>
+      ${PLATE_KG.map(p => `<div class="row between gear-row"><span class="small"><span class="plate ${PLATE_CLS[p]} plate-dot"></span>${kg(p)} ${T('кг')}</span>${stepper('gear-pairs', pairsTxt(pairsOf(p)), T('Блины {0} кг, пар', [kg(p)]), `data-id="${p}"`)}</div>`).join('')}
+      <p class="xs muted">${T('∞ — сколько угодно, как в зале. 0 — такого блина нет. Если на вес не хватает блинов, трекер покажет, сколько не хватает на сторону.')}</p>
+      <div class="field"><label for="gear-calc">${T('Проверить вес, кг')}</label><input id="gear-calc" class="num-in" type="text" inputmode="decimal" autocomplete="off" value="${esc(gearCalc)}" placeholder="100"></div>
+      <div id="gear-calc-out">${gearCalcOut()}</div>
+      <button class="btn block" data-action="gear-reset">${T('Как в зале: гриф 20 кг, все блины')}</button>
+    </article>`;
   }
   const LIFT_COLOR = { squat: 'var(--c-squat)', bench: 'var(--c-bench)', deadlift: 'var(--c-deadlift)', press: 'var(--c-press)' };
 
@@ -3425,6 +3489,7 @@
         <button class="btn primary block" data-action="setup-save">${T('Пересчитать TM от максимумов')}</button>
         <p class="xs muted">${T('Сейчас TM: {0}. Поменять по одному можно во вкладке «План».', [Object.keys(EX).map(id => `${esc(EX[id].name)} ${kg(state.tm[id])}`).join(', ')])}</p>
       </article>
+      ${gearCard()}
       <article class="card" id="iso-settings"><h3>${T('Статика')}</h3>
         <label class="switch"><span>${T('Показывать вкладку «Статика»')}</span><input type="checkbox" data-action="iso-on" ${state.iso.on ? 'checked' : ''}></label>
         <label class="switch"><span>${T('Звук и вибрация')}</span><input type="checkbox" data-action="iso-sound" ${state.iso.sound ? 'checked' : ''}></label>
@@ -3949,6 +4014,14 @@
         break;
       }
       case 'tm': state.tm[id] = Math.max(0, round(num(state.tm[id]) + d * 2.5)); break;
+      case 'gear-bar': state.gear.bar = clamp(Math.round((barKg() + d * 0.5) * 2) / 2, BAR_MIN, BAR_MAX); break;
+      case 'gear-bar-set': if (!BAR_PRESETS.includes(Number(id))) return; state.gear.bar = Number(id); break;
+      case 'gear-pairs': {
+        const k = String(Number(id)); if (!(k in state.gear.pairs)) return;
+        const i = PAIR_STEPS.indexOf(pairsOf(k));
+        state.gear.pairs[k] = PAIR_STEPS[clamp(i + d, 0, PAIR_STEPS.length - 1)]; break;
+      }
+      case 'gear-reset': state.gear = clone(DEFAULTS.gear); save(); render(); toast(T('Гриф 20 кг и все блины без ограничений')); return;
       case 'setup-save': return setupSave();
       case 'setup-skip': state.setupDone = true; state.ui.setup = {}; save(); render(); toast(T('Оставил стандартные веса. Ввести максимумы можно в «Ещё».')); return;
       case 'setup-pct': if (TM_PCTS.includes(Number(id))) state.ui.setup.pct = Number(id); break;
@@ -4088,6 +4161,7 @@
   // Ввод чисел и текста без перерисовки на каждый символ (чтобы не терять фокус)
   document.addEventListener('input', e => {
     const el = e.target;
+    if (el.id === 'gear-calc') { gearCalc = el.value.slice(0, 8); const o = $('gear-calc-out'); if (o) o.innerHTML = gearCalcOut(); return; }
     if (el.dataset.draft) { state.ui.bwMaxDraft[el.dataset.draft] = el.value; save(); return; }
     if (el.dataset.fb) { state.ui.fb[el.dataset.fb] = el.value.slice(0, 1000); save(); return; }
     if (el.dataset.setup && EX[el.dataset.id]) {
@@ -4306,7 +4380,7 @@
   });
 
   // Для автотестов
-window.__tracker = { est1rm, tmFrom1rm, setupOut, undoInfo, ytParse, get mp() { return mp; }, mpPlay, mpMin, mpResume, mpClose, mpWake, mpErr, get wakeLock() { return wakeLock; }, MUS_LOAD, MUS_NAMES, MUS_LEVELS, musFor, musSvg, musBlock, get state() { return state; }, get flow() { return flow; }, workoutSummary, warmList, stretchList, WARM_MOVES, STRETCHES, STRETCH_LEVELS, openFlow, closeFlow, flowTick, plannedSets, SCHEMES, PAIN_AREAS, readinessFactor, blockProgression, T, MISS, I18N_KEYS, LANGS, wEvaluate, wPlan, wWarmup, epley, floorStep, eqLoads, fitDown, stepUp, stepDown, eqCombo, setMixed, bwTestDue, backupDue, renderReminders, techFor, figFor, renderBwProgress, BW_W, BW_PROGRAMS, TECH, FIG, figSvg, openTech, closeTech, wSwitchHint, wCurLoad, bwDays, bwFinish, bwStart, applyLang, weekComplete: (w) => weekComplete(state, state.cycle, w), cycleStats: () => cycleStats(state), bwPlan, ladderTop, ladderBase, armstrongT, evaluateAssist, assistPlan, assistTarget, ASSISTS, AUTO, fivePlan, FIVE_DAYS, startRest, stopRest, extendRest, ISO_EX, ISO_LEVELS, isoPlan, isoPulsePlan, isoPulseDone, isoPush, isoBegin, isoStop, isoRecord, isoFinish, isoHolds, isoT, isoClampT, renderIso, get isoBus() { return isoBus; }, trackTm, e1rmPoints, e1rmTrend, liftChart, liftTrendText, save, evaluateStall, stallOpen, stallNewTm, stallCard, stallApply, finishSession, bodyDue, bodyDelta, bodySave, localDay, lastRir, sessionSets };
+window.__tracker = { est1rm, tmFrom1rm, setupOut, undoInfo, ytParse, get mp() { return mp; }, mpPlay, mpMin, mpResume, mpClose, mpWake, mpErr, get wakeLock() { return wakeLock; }, MUS_LOAD, MUS_NAMES, MUS_LEVELS, musFor, musSvg, musBlock, get state() { return state; }, get flow() { return flow; }, workoutSummary, warmList, stretchList, WARM_MOVES, STRETCHES, STRETCH_LEVELS, openFlow, closeFlow, flowTick, plannedSets, SCHEMES, PAIN_AREAS, readinessFactor, blockProgression, T, MISS, I18N_KEYS, LANGS, wEvaluate, wPlan, wWarmup, epley, floorStep, eqLoads, fitDown, stepUp, stepDown, eqCombo, setMixed, bwTestDue, backupDue, renderReminders, techFor, figFor, renderBwProgress, BW_W, BW_PROGRAMS, TECH, FIG, figSvg, openTech, closeTech, wSwitchHint, wCurLoad, bwDays, bwFinish, bwStart, applyLang, weekComplete: (w) => weekComplete(state, state.cycle, w), cycleStats: () => cycleStats(state), bwPlan, ladderTop, ladderBase, armstrongT, evaluateAssist, assistPlan, assistTarget, ASSISTS, AUTO, fivePlan, FIVE_DAYS, startRest, stopRest, extendRest, ISO_EX, ISO_LEVELS, isoPlan, isoPulsePlan, isoPulseDone, isoPush, isoBegin, isoStop, isoRecord, isoFinish, isoHolds, isoT, isoClampT, renderIso, get isoBus() { return isoBus; }, trackTm, e1rmPoints, e1rmTrend, liftChart, liftTrendText, save, evaluateStall, stallOpen, stallNewTm, stallCard, stallApply, finishSession, bodyDue, bodyDelta, bodySave, localDay, lastRir, sessionSets, platesFit, barKg, gearCard };
 })();
 </script>
 </body>
