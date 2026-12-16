@@ -887,7 +887,7 @@ if (vge('10.12')) {
   const ids = Object.keys(tr.ISO_EX);
   ok(ids.length >= 6, `упражнений не меньше 6: ${ids.length}`);
   ok(Object.values(tr.ISO_EX).filter(e => e.src.length && /^[0-9]{7,8}$/.test(String(e.src[0][1]))).length >= 6, 'у 6+ упражнений есть источники PubMed');
-  ok(Object.values(tr.ISO_EX).every(e => tr.ISO_LEVELS[e.lvl] && e.ev && e.cue && e.harder && e.start % 5 === 0 && e.cap % 5 === 0 && e.start <= e.cap), 'у каждого упражнения уровень доказательств, подсказки и цель кратна 5');
+  ok(Object.values(tr.ISO_EX).every(e => tr.ISO_LEVELS[e.lvl] && e.ev && e.cue && e.harder && (e.mode === 'pulse' || (e.start % 5 === 0 && e.cap % 5 === 0)) && e.start <= e.cap), 'у каждого упражнения уровень доказательств, подсказки и цель кратна 5 (у толчков — число толчков)');
   // звуки удержания
   const plan = tr.isoPlan(30, { bells: true, marks: true }, 20);
   ok(plan.filter(e => e.k === 'tick').map(e => e.t).join() === '-3,-2,-1' && plan.some(e => e.k === 'go' && e.t === 0), '3 тика подготовки и старт');
@@ -1311,6 +1311,104 @@ if (vge('10.16')) {
   const old = boot('', { 'silovoy-kontur-v5': JSON.stringify({ version: 9, tm: { squat: 140, bench: 90, deadlift: 125, press: 45 }, logs: [], rirOn: 'да' }) });
   ok(old.w.__tracker.state.rirOn === true && old.errors.length === 0, 'обновление: RIR по умолчанию включён, без ошибок');
   old.w.close();
+}
+
+// ---------- 23. v10.17: «Статика» — объёмные кнопки, низ отжимания, толчок в стену ----------
+if (vge('10.17')) {
+  console.log('23. v10.17: объёмные кнопки, низ отжимания, толчок в стену');
+  const { w, d, errors } = boot();
+  const tr = w.__tracker, st = () => tr.state, c = s => click(w, d.querySelector(s));
+  click(w, d.querySelector('[data-action="lang"][data-lang="ru"]'));
+  ok(tr.ISO_EX.pushHold && tr.ISO_EX.wallPush && Object.keys(tr.ISO_EX).length === 9, 'добавлены «Низ отжимания» и «Толчок в стену»: 9 упражнений');
+  ok(tr.ISO_EX.pushHold.src.length >= 2 && tr.ISO_EX.wallPush.src.length >= 3 && tr.ISO_EX.pushHold.lvl === 'low' && tr.ISO_EX.wallPush.lvl === 'low', 'источники PubMed и честный уровень доказательств');
+  // CSS: сетка, по центру, объём
+  ok(/\.iso-chips \{ display: grid; grid-template-columns: 1fr 1fr/.test(html) && /\.iso-chips \.chip \{[^}]*text-align: center/.test(html) && /\.iso-chips \.chip \{[^}]*0 5px 0 var\(--key-lip\)/.test(html), 'кнопки: сетка 2 колонки, текст по центру, объёмная тень');
+  ok(/\.iso-chips \.chip:last-child:nth-child\(odd\) \{ grid-column: 1 \/ -1; \}/.test(html), 'нечётная последняя кнопка — во всю ширину');
+  c('[data-tab="iso"]');
+  ok($$(d, '[data-action="iso-ex"] > span').length === 9 && $$(d, '[data-action="iso-ex"] > small').length === 9, 'в кнопке название и цель отдельными строками');
+  // низ отжимания — обычное удержание с шагом 5 с
+  c('[data-action="iso-ex"][data-id="pushHold"]');
+  ok(tr.isoT('pushHold') === 10 && d.querySelector('#panel-iso .iso-fig svg'), 'низ отжимания: цель 10 с, фигурка');
+  c('[data-action="iso-t"][data-delta="1"]');
+  ok(tr.isoT('pushHold') === 15, 'низ отжимания: шаг +5 с');
+  c('[data-action="iso-t"][data-delta="-1"]');
+  // толчки: план звуков
+  const pp = tr.isoPulsePlan(2, 3, 15, { bells: true });
+  ok(pp.filter(e => e.k === 'go').map(e => e.t).join() === '0,18', 'толчки: «толкай» на 0 и 18 с');
+  ok(pp.filter(e => e.k === 'bell').map(e => e.t).join() === '1,2,19,20', 'во время толчка — звонок каждую секунду');
+  ok(pp.filter(e => e.k === 'gong').map(e => e.t).join() === '3,21', 'гонг в конце каждого толчка');
+  ok(pp.filter(e => e.k === 'tick').map(e => e.t).join() === '-3,-2,-1,15,16,17', '3 тика перед первым и следующим толчком');
+  ok(!tr.isoPulsePlan(2, 3, 15, { bells: false }).some(e => e.k === 'bell'), 'звонки выключаются');
+  ok(tr.isoPulseDone(6, 3, 15, -1) === 0 && tr.isoPulseDone(6, 3, 15, 2.9) === 0 && tr.isoPulseDone(6, 3, 15, 3) === 1 && tr.isoPulseDone(6, 3, 15, 20) === 1 && tr.isoPulseDone(6, 3, 15, 21.5) === 2 && tr.isoPulseDone(6, 3, 15, 999) === 6, 'счёт толчков: засчитан, если дотянул до гонга');
+  // настройка толчков
+  c('[data-action="iso-ex"][data-id="wallPush"]');
+  ok(tr.isoT('wallPush') === 6 && tr.isoPush('wallPush') === 3, 'по умолчанию 6 толчков по 3 с');
+  ok(d.querySelector('[data-action="iso-push"]') && /3 × 6/.test(d.querySelector('[data-action="iso-ex"][data-id="wallPush"]').textContent), 'степперы толчков и цель 3 × 6 на кнопке');
+  for (let i = 0; i < 9; i++) c('[data-action="iso-push"][data-delta="1"]');
+  ok(tr.isoPush('wallPush') === 5, 'толчок не длиннее 5 с');
+  for (let i = 0; i < 9; i++) c('[data-action="iso-push"][data-delta="-1"]');
+  ok(tr.isoPush('wallPush') === 1, 'толчок не короче 1 с');
+  c('[data-action="iso-push"][data-delta="1"]'); c('[data-action="iso-push"][data-delta="1"]');
+  for (let i = 0; i < 9; i++) c('[data-action="iso-t"][data-delta="-1"]');
+  ok(tr.isoT('wallPush') === 3, 'не меньше 3 толчков');
+  for (let i = 0; i < 12; i++) c('[data-action="iso-t"][data-delta="1"]');
+  ok(tr.isoT('wallPush') === 10, 'не больше 10 толчков');
+  for (let i = 0; i < 4; i++) c('[data-action="iso-t"][data-delta="-1"]');
+  ok(tr.isoT('wallPush') === 6, 'шаг 1 толчок');
+  // полный подход сам записывается
+  const total = 6 * 18 - 15;
+  c('[data-action="iso-start"]');
+  const ss = () => st().iso.session;
+  ok(ss() && ss().push === 3 && ss().target === 6 && ss().hold, 'старт подхода толчков');
+  ss().hold.at = Date.now() - 1500; tr.renderIso();
+  const box = () => d.getElementById('iso-hold');
+  w.eval('void 0');
+  // отрисовка: толчок и пауза (вызываем тик напрямую через renderIso + таймер)
+  ss().hold.at = Date.now() - (total + 1) * 1000;
+  await new Promise(r => setTimeout(r, 450));
+  ok(ss() && ss().sets[0] === 6 && !ss().hold, `подход сделан полностью — записан сам: ${ss() && ss().sets.join()}`);
+  ok(st().rest && st().rest.total === tr.ISO_EX.wallPush.rest, 'после подхода — отдых 2 мин');
+  // стоп в середине — засчитаны сделанные толчки
+  c('[data-action="iso-hold"]'); ss().hold.at = Date.now() - 40000; c('[data-action="iso-stop"]');
+  ok(ss().sets[1] === 3, `стоп на 40 с: 3 толчка (${ss().sets[1]})`);
+  c('[data-action="iso-hold"]'); ss().hold.at = Date.now() - (total + 1) * 1000; await new Promise(r => setTimeout(r, 450));
+  ok(!ss() && tr.isoT('wallPush') === 6 && st().iso.logs[0].ex === 'wallPush' && st().iso.logs[0].push === 3 && !st().iso.logs[0].up, 'не все подходы полные → цель та же, длина толчка в истории');
+  ok(/6 · 3 · 6 · 3 с/.test(d.getElementById('panel-iso').textContent), 'история: толчки и длина толчка');
+  // все полные → +1 толчок
+  c('[data-action="iso-start"]');
+  for (let i = 0; i < 3; i++) { if (i) c('[data-action="iso-hold"]'); ss().hold.at = Date.now() - (total + 1) * 1000; await new Promise(r => setTimeout(r, 450)); }
+  ok(tr.isoT('wallPush') === 7 && st().iso.logs[0].up, `все подходы полные → +1 толчок (${tr.isoT('wallPush')})`);
+  // потолок
+  st().iso.ex.wallPush.target = 10; c('[data-tab="iso"]');
+  ok(tr.isoT('wallPush') === 10, 'потолок 10 толчков');
+  // перезапуск и испорченные данные
+  const saved = w.localStorage.getItem('silovoy-kontur-v5');
+  const r1 = boot('', { 'silovoy-kontur-v5': saved });
+  ok(r1.w.__tracker.isoT('wallPush') === 10 && r1.w.__tracker.isoPush('wallPush') === 3 && r1.w.__tracker.state.iso.logs[0].push === 3, 'после перезапуска цель, длина толчка и история на месте');
+  r1.w.close();
+  const bad = boot('', { 'silovoy-kontur-v5': JSON.stringify({ version: 9, iso: { active: 'wallPush', ex: { wallPush: { target: 99, push: 40 }, pushHold: { target: 7 } }, logs: [{ ex: 'wallPush', sets: [8, 2], target: 6, push: 'x' }], session: { ex: 'wallPush', target: 2, push: 0, sets: [9, 1], hold: null } } }) });
+  const bi = bad.w.__tracker.state.iso;
+  ok(bi.ex.wallPush.target === 10 && bi.ex.wallPush.push === 5 && bi.ex.pushHold.target === 5, 'испорченные цели толчков чинятся');
+  ok(bi.logs[0].push === 3 && bi.session.target === 3 && bi.session.push === 1 && bi.session.sets.join() === '3,1', 'испорченная история и подход толчков чинятся');
+  ok(bad.errors.length === 0, 'без ошибок JS: ' + bad.errors.join(' | '));
+  bad.w.close();
+  // переводы
+  for (const lang of ['uk', 'en', 'he', 'ar']) {
+    tr.MISS.clear();
+    click(w, d.getElementById('lang-btn')); c(`[data-action="lang"][data-lang="${lang}"]`);
+    c('[data-tab="iso"]'); c('[data-action="iso-ex"][data-id="pushHold"]'); c('[data-action="iso-ex"][data-id="wallPush"]');
+    c('[data-action="iso-start"]');
+    let txt = '';
+    for (const sec of [-1, 1, 5, 19]) { ss().hold.at = Date.now() - sec * 1000; tr.renderIso(); await new Promise(r => setTimeout(r, 260)); txt += d.getElementById('panel-iso').textContent; }
+    c('[data-action="iso-stop"]'); c('[data-action="iso-finish"]');
+    c('[data-tab="more"]'); c('[data-tab="iso"]');
+    for (const k of ['Отлично! Следующая цель: {0} × {1}', 'Цель {0} × {1} — потолок. Дальше усложняй: {2}', 'Цель остаётся {0} × {1}', 'Толчок {0} из {1} — жми со всей силы!', 'Расслабься · следующий толчок {0} из {1}', 'Подход {0} из {1}']) tr.T(k);
+    ok(tr.MISS.size === 0, `${lang}: новые упражнения переведены: ` + [...tr.MISS].join(' | '));
+    if (lang === 'uk') ok(!/[ыэъё]/.test(txt), 'uk: без русских букв');
+  }
+  click(w, d.getElementById('lang-btn')); c('[data-action="lang"][data-lang="ru"]');
+  ok(errors.length === 0, 'v10.17: нет ошибок JS: ' + errors.join(' | '));
+  w.close();
 }
 
 console.log(`\n${passes} проверок прошло, ${failures} не прошло`);
