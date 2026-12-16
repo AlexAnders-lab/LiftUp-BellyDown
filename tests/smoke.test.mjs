@@ -1411,5 +1411,88 @@ if (vge('10.17')) {
   w.close();
 }
 
+if (vge('10.18')) {
+  console.log('v10.18. Свой гриф и набор блинов');
+  const st0 = { version: 9, setupDone: true, scheme: '531', week: 1, cycle: 1, workout: 'A', tm: { squat: 110, bench: 80, deadlift: 140, press: 50 }, logs: [], tab: 'today', disclaimerAt: 1, nameAsked: true, body: { remind: false } };
+  const { w, d, errors } = boot('', { 'silovoy-kontur-v5': JSON.stringify(st0) });
+  const tr = w.__tracker;
+  click(w, d.querySelector('[data-action="lang"][data-lang="ru"]'));
+  const g = tr.state.gear;
+  ok(g.bar === 20 && Object.values(g.pairs).every(v => v === -1) && Object.keys(g.pairs).length === 7, 'по умолчанию гриф 20 кг и все блины без ограничений');
+  ok(w.__plates(100).join() === '25,15' && w.__plates(102.5).join() === '25,15,1.25' && w.__plates(20).length === 0, 'по умолчанию схема как раньше');
+  click(w, d.querySelector('[data-tab="more"]'));
+  const card = d.getElementById('gear-settings');
+  ok(card && $$(d, '#gear-settings [data-action="gear-pairs"]').length === 14, 'в «Ещё» карточка «Гриф и блины» с 7 блинами');
+  ok($$(d, '#gear-settings [data-action="gear-pairs"]').length && card.textContent.includes('∞'), 'пары показаны как ∞');
+  click(w, d.querySelector('[data-action="gear-bar-set"][data-id="15"]'));
+  ok(tr.state.gear.bar === 15 && w.__plates(100).join() === '25,15,2.5', 'гриф 15 кг: 100 кг → 25 + 15 + 2,5 на сторону');
+  click(w, d.querySelector('[data-action="gear-bar"][data-delta="1"]'));
+  ok(tr.state.gear.bar === 15.5, 'шаг грифа 0,5 кг');
+  for (let i = 0; i < 80; i++) click(w, d.querySelector('[data-action="gear-bar"][data-delta="-1"]'));
+  ok(tr.state.gear.bar === 5, 'гриф не легче 5 кг');
+  click(w, d.querySelector('[data-action="gear-bar-set"][data-id="20"]'));
+  click(w, d.querySelector('[data-action="gear-pairs"][data-id="25"][data-delta="-1"]'));
+  ok(tr.state.gear.pairs['25'] === 6, '∞ → 6 пар');
+  for (let i = 0; i < 9; i++) click(w, d.querySelector('[data-action="gear-pairs"][data-id="25"][data-delta="-1"]'));
+  ok(tr.state.gear.pairs['25'] === 0, 'до 0 пар, не меньше');
+  ok(w.__plates(100).join() === '20,20', 'без 25: 100 кг → 20 + 20');
+  click(w, d.querySelector('[data-action="gear-pairs"][data-id="2.5"][data-delta="1"]'));
+  ok(tr.state.gear.pairs['2.5'] === -1, 'у верхней границы остаётся ∞');
+  // ограниченный набор: жадный выбор ошибся бы
+  tr.state.gear.pairs = { '25': 1, '20': 2, '15': 0, '10': 0, '5': 0, '2.5': 0, '1.25': 0 };
+  ok(w.__plates(100).join() === '20,20' && tr.platesFit(100).short === 0, 'набор 25×1, 20×2: 100 кг собирается точно как 20 + 20');
+  tr.state.gear.pairs = { '25': 1, '20': 1, '15': 0, '10': 2, '5': 1, '2.5': 1, '1.25': 0 };
+  ok(w.__plates(140).join() === '25,20,10,5' && w.__plates(150).join() === '25,20,10,10', 'домашний набор собирает 140 и 150 кг');
+  const f200 = tr.platesFit(200);
+  ok(f200.short === 17.5 && f200.list.reduce((a, b) => a + b, 0) === 72.5, 'на 200 кг не хватает 17,5 кг на сторону');
+  ok(tr.platesFit(102.5).short === 1.25, 'без 1,25 на 102,5 кг не хватает 1,25 кг');
+  tr.save(); click(w, d.querySelector('[data-tab="more"]'));
+  const inp = d.getElementById('gear-calc');
+  inp.value = '200'; inp.dispatchEvent(new w.Event('input', { bubbles: true }));
+  const out = d.getElementById('gear-calc-out');
+  ok(out.querySelector('.plate-hero') && out.textContent.includes('не хватает 17,5 кг на сторону'), 'проверка веса показывает схему и нехватку: ' + out.textContent.trim().slice(0, 120));
+  inp.value = 'абв'; inp.dispatchEvent(new w.Event('input', { bubbles: true }));
+  ok(!d.getElementById('gear-calc-out').querySelector('.plate-hero'), 'неверный вес — без схемы');
+  inp.value = '140'; inp.dispatchEvent(new w.Event('input', { bubbles: true }));
+  click(w, d.querySelector('[data-action="gear-pairs"][data-id="10"][data-delta="1"]'));
+  ok(d.getElementById('gear-calc').value === '140' && d.getElementById('gear-calc-out').querySelector('.plate-hero'), 'введённый вес не пропадает после нажатий');
+  // тренировка: нехватка видна в текущем подходе
+  tr.state.gear = { bar: 20, pairs: { '25': 0, '20': 0, '15': 0, '10': 1, '5': 0, '2.5': 0, '1.25': 0 } }; tr.save();
+  click(w, d.querySelector('[data-tab="today"]'));
+  click(w, d.querySelector('[data-action="start"]'));
+  ok(d.querySelector('.cur-set') && d.querySelector('.plate-short'), 'в текущем подходе видно, сколько не хватает');
+  ok(d.body.textContent.includes('гриф 20 кг') || d.body.textContent.includes('грифа 20 кг'), 'подпись с весом грифа');
+  click(w, d.querySelector('[data-action="cancel"]'));
+  // сохранение и перезапуск
+  click(w, d.querySelector('[data-tab="more"]'));
+  click(w, d.querySelector('[data-action="gear-bar-set"][data-id="10"]'));
+  const saved = w.localStorage.getItem('silovoy-kontur-v5');
+  // переводы
+  for (const lang of ['uk', 'en', 'he', 'ar']) {
+    click(w, d.getElementById('lang-btn')); click(w, d.querySelector(`[data-action="lang"][data-lang="${lang}"]`));
+    tr.MISS.clear();
+    click(w, d.querySelector('[data-tab="more"]'));
+    const i2 = d.getElementById('gear-calc'); i2.value = '300'; i2.dispatchEvent(new w.Event('input', { bubbles: true }));
+    click(w, d.querySelector('[data-tab="today"]')); click(w, d.querySelector('[data-action="start"]')); click(w, d.querySelector('[data-action="cancel"]'));
+    ok(tr.MISS.size === 0, `${lang}: «Гриф и блины» переведены: ` + [...tr.MISS].join(' | '));
+  }
+  click(w, d.getElementById('lang-btn')); click(w, d.querySelector('[data-action="lang"][data-lang="ru"]'));
+  click(w, d.querySelector('[data-tab="more"]'));
+  click(w, d.querySelector('[data-action="gear-reset"]'));
+  ok(tr.state.gear.bar === 20 && Object.values(tr.state.gear.pairs).every(v => v === -1), '«Как в зале» возвращает гриф 20 кг и все блины');
+  ok(errors.length === 0, 'v10.18: нет ошибок JS: ' + errors.join(' | '));
+  w.close();
+  const r1 = boot('', { 'silovoy-kontur-v5': saved });
+  ok(r1.w.__tracker.state.gear.bar === 10 && r1.w.__tracker.state.gear.pairs['10'] === 1 && r1.w.__tracker.state.gear.pairs['25'] === 0, 'после перезапуска гриф и набор на месте');
+  r1.w.close();
+  const old = boot('', { 'silovoy-kontur-v5': JSON.stringify({ version: 9, tm: { squat: 140, bench: 90, deadlift: 125, press: 45 }, logs: [] }) });
+  ok(old.w.__tracker.state.gear.bar === 20 && old.w.__plates(100).join() === '25,15' && old.errors.length === 0, 'обновление: старые данные — гриф 20 кг, все блины');
+  old.w.close();
+  const bad = boot('', { 'silovoy-kontur-v5': JSON.stringify({ version: 9, gear: { bar: 99, pairs: { '25': 'x', '20': 3, '10': 7, '3': 2 } } }) });
+  const bg = bad.w.__tracker.state.gear;
+  ok(bg.bar === 20 && bg.pairs['25'] === -1 && bg.pairs['20'] === 3 && bg.pairs['10'] === -1 && !('3' in bg.pairs) && bad.errors.length === 0, 'испорченные настройки грифа чинятся: ' + JSON.stringify(bg));
+  bad.w.close();
+}
+
 console.log(`\n${passes} проверок прошло, ${failures} не прошло`);
 process.exit(failures ? 1 : 0);
