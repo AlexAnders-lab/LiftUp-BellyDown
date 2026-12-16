@@ -1243,5 +1243,75 @@ if (vge('10.15')) {
   old.w.close();
 }
 
+if (vge('10.16')) {
+  console.log('v10.16. RIR в подходе «+»');
+  const st0 = { version: 9, setupDone: true, scheme: '531', week: 1, cycle: 1, workout: 'A', tm: { squat: 110, bench: 80, deadlift: 140, press: 50 }, logs: [], tab: 'today', disclaimerAt: 1, nameAsked: true, body: { remind: false } };
+  const { w, d, errors } = boot('', { 'silovoy-kontur-v5': JSON.stringify(st0) });
+  const tr = w.__tracker;
+  click(w, d.querySelector('[data-action="lang"][data-lang="ru"]'));
+  ok(tr.state.rirOn === true, 'по умолчанию RIR включён');
+  click(w, d.querySelector('[data-action="start"]'));
+  ok(!d.querySelector('[data-action="rir"]'), 'до отметки «+» кнопок RIR нет');
+  // отметить третий рабочий приседа
+  const tgl = () => d.querySelector('[data-action="toggle-set"][data-key="working:squat:2"]');
+  click(w, tgl());
+  const chips = $$(d, '[data-action="rir"][data-key="working:squat:2"]');
+  ok(chips.length === 4 && chips.map(c => c.textContent.trim()).join(',') === '0,1,2,3+', 'после отметки «+» — кнопки RIR 0, 1, 2, 3+');
+  ok(!d.querySelector('[data-action="rir"][data-key="working:squat:0"]'), 'на обычных подходах RIR нет');
+  click(w, chips[1]);
+  ok(tr.sessionSets('squat').working[2].rir === 1 && d.querySelector('[data-action="rir"][data-key="working:squat:2"][data-n="1"]').getAttribute('aria-pressed') === 'true', 'выбран RIR 1');
+  click(w, d.querySelector('[data-action="rir"][data-key="working:squat:2"][data-n="1"]'));
+  ok(tr.sessionSets('squat').working[2].rir === null, 'повторное нажатие снимает отметку');
+  click(w, d.querySelector('[data-action="rir"][data-key="working:squat:2"][data-n="3"]'));
+  // повторы 8
+  tr.state.session.working['working:squat:2'].reps = 8;
+  click(w, d.querySelector('[data-action="finish"]')); tr.closeFlow();
+  const wk = tr.state.logs[0].exercises.find(x => x.id === 'squat').working;
+  ok(wk[2].rir === 3 && wk[2].reps === 8 && wk[0].rir === undefined, 'RIR сохранён в истории только у «+»: ' + JSON.stringify(wk[2]));
+  const be = tr.state.logs[0].exercises.find(x => x.id === 'bench').working;
+  ok(be.every(z => z.rir === undefined), 'без отметки RIR в записи нет');
+  const lr = tr.lastRir('squat');
+  ok(lr && lr.rir === 3 && lr.reps === 8, 'последний RIR находится');
+  click(w, d.querySelector('[data-tab="progress"]'));
+  const pt = d.getElementById('panel-progress').textContent;
+  ok(/RIR 3\+/.test(pt), 'в истории видно RIR 3+');
+  click(w, d.querySelector('[data-action="prog-lift"][data-id="squat"]'));
+  ok(/Последний «\+» с RIR: 92,5 кг × 8, в запасе 3\+\. Расчётный 1ПМ с учётом запаса 127,5 кг/.test(d.getElementById('panel-progress').textContent), 'в «Прогрессе» расчётный 1ПМ с учётом запаса: ' + (d.getElementById('panel-progress').textContent.match(/Последний «\+»[^.]*\.[^.]*\./) || [''])[0]);
+  // выключатель
+  click(w, d.querySelector('[data-tab="more"]'));
+  const sw = d.querySelector('[data-action="rir-on"]');
+  ok(sw && sw.checked, 'в «Ещё» переключатель RIR');
+  sw.checked = false; sw.dispatchEvent(new w.Event('change', { bubbles: true }));
+  ok(tr.state.rirOn === false, 'RIR выключается');
+  tr.state.workout = 'A'; tr.save(); click(w, d.querySelector('[data-tab="today"]'));
+  click(w, d.querySelector('[data-action="start"]')); click(w, tgl());
+  ok(!d.querySelector('[data-action="rir"]'), 'выключено — кнопок RIR нет');
+  click(w, d.querySelector('[data-action="cancel"]'));
+  tr.state.rirOn = true; tr.save();
+  // 5×5 — нет «+», нет RIR
+  tr.state.scheme = '5x5'; tr.state.workout = 'A'; tr.save(); click(w, d.querySelector('[data-tab="today"]'));
+  click(w, d.querySelector('[data-action="start"]'));
+  click(w, d.querySelector('[data-action="toggle-set"][data-key="working:squat:4"]'));
+  ok(!d.querySelector('[data-action="rir"]'), 'в 5×5 RIR не предлагается');
+  click(w, d.querySelector('[data-action="cancel"]')); tr.state.scheme = '531'; tr.save();
+  // переводы
+  for (const lang of ['uk', 'en', 'he', 'ar']) {
+    click(w, d.getElementById('lang-btn')); click(w, d.querySelector(`[data-action="lang"][data-lang="${lang}"]`));
+    tr.MISS.clear();
+    tr.state.workout = 'A'; tr.save(); click(w, d.querySelector('[data-tab="today"]'));
+    click(w, d.querySelector('[data-action="start"]')); click(w, tgl());
+    click(w, d.querySelector('[data-action="rir"][data-key="working:squat:2"][data-n="0"]'));
+    click(w, d.querySelector('[data-action="cancel"]'));
+    click(w, d.querySelector('[data-tab="progress"]')); click(w, d.querySelector('[data-tab="more"]'));
+    ok(tr.MISS.size === 0, `${lang}: RIR переведён: ` + [...tr.MISS].join(' | '));
+  }
+  click(w, d.getElementById('lang-btn')); click(w, d.querySelector('[data-action="lang"][data-lang="ru"]'));
+  ok(errors.length === 0, 'v10.16: нет ошибок JS: ' + errors.join(' | '));
+  w.close();
+  const old = boot('', { 'silovoy-kontur-v5': JSON.stringify({ version: 9, tm: { squat: 140, bench: 90, deadlift: 125, press: 45 }, logs: [], rirOn: 'да' }) });
+  ok(old.w.__tracker.state.rirOn === true && old.errors.length === 0, 'обновление: RIR по умолчанию включён, без ошибок');
+  old.w.close();
+}
+
 console.log(`\n${passes} проверок прошло, ${failures} не прошло`);
 process.exit(failures ? 1 : 0);
