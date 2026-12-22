@@ -3,9 +3,19 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#d5d7d2" media="(prefers-color-scheme: dark)">
-  <meta name="theme-color" content="#d5d7d2" media="(prefers-color-scheme: light)">
-  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#d5d7d2" id="theme-color">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    /* v10.19: тема до первой отрисовки, чтобы не мигало белым. Выбор: auto | light | dark (копия из состояния). */
+    (function () {
+      try {
+        var t = localStorage.getItem('silovoy-kontur-theme');
+        var dark = t === 'dark' || (t !== 'light' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+        if (dark) document.querySelector('meta[name="theme-color"]').setAttribute('content', '#121417');
+      } catch (e) {}
+    })();
+  </script>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="LiftUp-BellyDown" id="app-title">
@@ -688,6 +698,75 @@
       .btn, .day, .lift-tab, .chip, .check, .seg-switch button { transition: none; }
       .btn:active:not(:disabled), .day:active, .lift-tab:active, .chip:active:not(:disabled), .check:active { transform: none; }
     }
+    /* =====================================================================
+       v10.19: тёмная тема «Графит». Включается атрибутом data-theme="dark" на <html>:
+       сама по теме телефона (Авто) или вручную в «Ещё» → «Оформление».
+       Акцент тот же — синий блин 20 кг, чуть светлее для тёмного фона.
+       ===================================================================== */
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #121417;
+      --surface: #1c1f23;
+      --surface2: #25292e;
+      --line: #353a41;
+      --text: #e8eaed;
+      --muted: #a4aab1;
+      --accent: #c9cdd2;
+      --accent-ink: #121417;
+      --accent-soft: #1c2944;
+      --accent-text: #8fb0ff;
+      --blue: #6b93f0;
+      --warn: #e8b04a;
+      --warn-soft: #3a2e14;
+      --danger: #ff8a80;
+      --danger-soft: #3d1d1a;
+      --bonus: #b3a6ff;
+      --bonus-soft: #2a2548;
+      --ok: #4cc27f;
+      --shadow: 0 1px 2px #00000066, 0 4px 16px #00000059;
+      --p2: #4b5057; --p5-line: #6f757c; --sleeve: #737980;
+      --c-squat: #ff5a6e; --c-bench: #6b93f0; --c-deadlift: #e0b43a; --c-press: #4cc27f;
+      --key-top: #2d3137; --key-bot: #24282d; --key-line: #3b4047; --key-lip: #0b0c0e;
+      --card-lip: #0a0b0d;
+      --pri-top: #4a74da; --pri-bot: #2f5fd0; --pri-line: #234aa6; --pri-lip: #142f6e;
+      --ink-top: #f4f5f7; --ink-lip: #8d939a;
+    }
+    :root[data-theme="dark"] .card { box-shadow: inset 0 1px 0 rgba(255,255,255,.05), 0 2px 0 var(--card-lip), 0 6px 14px rgba(0,0,0,.35); }
+    :root[data-theme="dark"] .btn, :root[data-theme="dark"] .day, :root[data-theme="dark"] .lift-tab, :root[data-theme="dark"] .chip, :root[data-theme="dark"] .check { box-shadow: 0 3px 0 var(--key-lip), 0 4px 8px rgba(0,0,0,.3); }
+    :root[data-theme="dark"] .btn.primary { color: #fff; box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 4px 0 var(--pri-lip), 0 6px 14px rgba(0,0,0,.4); }
+    /* Выбранное (день, вкладка движения, чип, отмеченный подход) — светлая «клавиша» с тёмным текстом */
+    :root[data-theme="dark"] .day.active, :root[data-theme="dark"] .lift-tab[aria-selected="true"], :root[data-theme="dark"] .chip[aria-pressed="true"], :root[data-theme="dark"] .set.done .check,
+    :root[data-theme="dark"] .iso-chips .chip[aria-pressed="true"] {
+      background: linear-gradient(var(--ink-top), #d3d7dc); color: #15171a; border-color: #f4f5f7;
+      box-shadow: 0 3px 0 var(--ink-lip), 0 5px 10px rgba(0,0,0,.45);
+    }
+    :root[data-theme="dark"] .day.active span, :root[data-theme="dark"] .lift-tab[aria-selected="true"] span, :root[data-theme="dark"] .chip[aria-pressed="true"] small { color: #4a5058; }
+    :root[data-theme="dark"] .day.active.done b::after { color: #177a41; }
+    :root[data-theme="dark"] .iso-chips .chip[aria-pressed="true"] small { background: rgba(0,0,0,.1); color: #3a3f46; }
+    :root[data-theme="dark"] .iso-chips .chip {
+      background: linear-gradient(#30353b, var(--key-bot)); box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 5px 0 var(--key-lip), 0 9px 14px rgba(0,0,0,.4);
+    }
+    :root[data-theme="dark"] .iso-chips .chip small { background: rgba(255,255,255,.08); }
+    :root[data-theme="dark"] .iso-chips .chip:active:not(:disabled) { box-shadow: 0 1px 0 var(--key-lip), 0 2px 4px rgba(0,0,0,.3); }
+    :root[data-theme="dark"] .seg-switch { background: #0d0f11; box-shadow: inset 0 2px 3px rgba(0,0,0,.5); }
+    :root[data-theme="dark"] .seg-switch button[aria-pressed="true"] { box-shadow: 0 2px 0 var(--key-lip), 0 3px 6px rgba(0,0,0,.4); }
+    :root[data-theme="dark"] .day.optional { border-color: #6f757c; }
+    /* Плашки, где тёмный текст стоял на var(--text) */
+    :root[data-theme="dark"] .kb, :root[data-theme="dark"] .mp-bub small { color: var(--bg); }
+    :root[data-theme="dark"] .rest-bar { background: var(--pri-bot); }
+    :root[data-theme="dark"] .rest-bar.over { background: #3a3f46; }
+    :root[data-theme="dark"] .rest-bar .btn[data-action="rest-stop"] { color: var(--pri-bot); box-shadow: 0 2px 0 var(--pri-lip); }
+    :root[data-theme="dark"] .plates.big .plate.p15, :root[data-theme="dark"] .plates.big .plate.p5, :root[data-theme="dark"] .plates.big .plate.p1 { color: #1f2328; }
+    :root[data-theme="dark"] .warm-row { box-shadow: 0 1px 0 var(--card-lip); }
+    :root[data-theme="dark"] .wf-stats div { background: var(--surface2); }
+    :root[data-theme="dark"] .wf-pr { background: #16301f; color: #8fe0b0; }
+    :root[data-theme="dark"] .wf-dots i.on { background: var(--blue); }
+    :root[data-theme="dark"] .music-btn i { border-color: var(--surface); }
+    :root[data-theme="dark"] .lang-menu { box-shadow: 0 12px 28px rgba(0,0,0,.55); }
+    :root[data-theme="dark"] .session-bar { border-top-color: var(--line); }
+    :root[data-theme="dark"] .fig-box { background: var(--surface2); }
+    /* Переключатель темы в «Ещё» */
+    .theme-switch { grid-template-columns: repeat(3, 1fr); margin-bottom: 0; }
   </style>
 </head>
 <body>
@@ -756,7 +835,7 @@
 <div class="sheet-wrap" id="flow" hidden><div class="sheet flow" role="dialog" aria-modal="true" aria-labelledby="flow-title" id="flow-body"></div></div>
 <div class="sheet-wrap" id="sheet" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" id="sheet-body"></div></div>
 
-<script src="i18n.js?v=10.18"></script>
+<script src="i18n.js?v=10.19"></script>
 <script>
 (() => {
   'use strict';
@@ -1117,7 +1196,7 @@
     formUrl: '',
     fields: { rating: '', minus: '', add: '', remove: '', meta: '' },
   };
-  const APP_VERSION = '10.18';
+  const APP_VERSION = '10.19';
 
   // Справочники → живые переводы
   loc(EX, ['name']); loc(DAYS, ['title', 'place', 'sub', 'short']); locMap(LEVELS); locMap(SRC);
@@ -1247,6 +1326,19 @@
   const YT_HOST = /^(?:www\.|m\.)?(?:youtube\.com|music\.youtube\.com|youtu\.be|youtube-nocookie\.com)$/;
   let wakeLock = null, wakeBusy = false;
   const mp = { st: 'off', player: null, src: null };
+  // v10.19: тема оформления. Копия выбора лежит отдельно, чтобы <head> применил её до первой отрисовки.
+  const THEMES = ['auto', 'light', 'dark'];
+  const THEME_KEY = 'silovoy-kontur-theme';
+  const THEME_BG = { light: '#d5d7d2', dark: '#121417' };
+  const themeMq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+  const themeDark = t => t === 'dark' || (t !== 'light' && !!(themeMq && themeMq.matches));
+  function applyTheme() {
+    const t = THEMES.includes(state.theme) ? state.theme : 'auto', mode = themeDark(t) ? 'dark' : 'light';
+    const h = document.documentElement;
+    if (h.getAttribute('data-theme') !== mode) h.setAttribute('data-theme', mode);
+    const m = document.getElementById('theme-color'); if (m && m.getAttribute('content') !== THEME_BG[mode]) m.setAttribute('content', THEME_BG[mode]);
+    try { if (localStorage.getItem(THEME_KEY) !== t) localStorage.setItem(THEME_KEY, t); } catch (e) {}
+  }
   const DEFAULTS = {
     version: 9, lang: null,
     tab: 'today', workout: 'A', week: 1, cycle: 1,
@@ -1287,6 +1379,8 @@
     bw: { active: 'pullup', body: 0, equip: { mode: 'plates', weights: [10, 16, 32] }, pullup: { ...BW_DEFAULT_EX }, dips: { ...BW_DEFAULT_EX }, session: null, logs: [] },
     // v10.12: «Статика». on — показывать вкладку; silent — звук в беззвучном режиме iPhone (может прервать музыку)
     iso: { on: true, sound: true, bells: true, marks: true, silent: false, active: 'wallsit', ex: {}, session: null, logs: [] },
+    // v10.19: тема. auto — как на телефоне, light | dark — выбор вручную
+    theme: 'auto',
   };
 
   /* =====================================================================
@@ -1467,6 +1561,8 @@
     // v10.14: недобор в «+». У старых версий нет — начинаем с пустого.
     if (typeof raw.stallOn === 'boolean') s.stallOn = raw.stallOn;
     if (typeof raw.rirOn === 'boolean') s.rirOn = raw.rirOn;
+    // v10.19: тема. У старых версий нет — «Авто», как на телефоне.
+    s.theme = THEMES.includes(raw.theme) ? raw.theme : 'auto';
     // v10.18: гриф и блины. У старых версий нет — гриф 20 кг и все блины без ограничений, как раньше.
     s.gear = clone(DEFAULTS.gear);
     if (isObj(raw.gear)) {
@@ -3426,6 +3522,11 @@
         </details>
         ${BAR_ONLY ? `<a class="btn block" href="./">${T('Открыть полный трекер (5/3/1 + турник)')}</a>` : `<a class="btn block" href="./?app=bar">${T('Отдельное приложение «Турник и брусья»')}</a><p class="xs muted">${T('Можно поставить на экран «Домой» отдельной иконкой или дать ссылку тем, кому нужна только программа турника. Данные на одном телефоне общие.')}</p>`}
       </article>
+      <article class="card" id="theme-settings"><h3>${T('Оформление')}</h3>
+        <div class="seg-switch theme-switch" role="group" aria-label="${T('Тема')}">${[['auto', T('Авто')], ['light', T('Светлая')], ['dark', T('Тёмная')]].map(([k, label]) =>
+          `<button type="button" data-action="theme" data-id="${k}" aria-pressed="${state.theme === k}">${label}</button>`).join('')}</div>
+        <p class="xs muted">${state.theme === 'auto' ? T('Авто: как на телефоне. Если iPhone сам меняет тему вечером, трекер сменится вместе с ним. Сейчас: {0}.', [themeDark('auto') ? T('тёмная') : T('светлая')]) : T('Тема выбрана вручную и не зависит от телефона.')}</p>
+      </article>
       ${BAR_ONLY ? '' : `<article class="card about-card"><h3>${T('О программе и источниках')}</h3>
         <p class="small">${T('5/3/1 — система Джима Вендлера: веса от тренировочного максимума (TM ≈ 90% от максимума на 1 повтор), три недели нагрузки и неделя разгрузки. После каждого блока TM растёт: жимы +2,5 кг, присед и становая +5 кг.')}</p>
         <p class="small">${T('5×5 — классическая схема Билла Старра: 5 подходов по 5. Здесь 80–85% TM (≈ 72–77% от максимума): больше объёма, веса легче.')}</p>
@@ -3538,7 +3639,7 @@
         <button class="btn block" data-action="reset-weights">${T('Вернуть веса к стартовым максимумам')}</button>
         <p class="xs muted">${Object.values(state.oneRm).some(v => v > 0) ? T('TM снова = {0}% от сохранённых 1ПМ, авто-поправки ассистенса обнуляются.', [Math.round(state.tmPct * 100)]) : T('Сначала введи максимумы в карточке выше.')}</p>
         <button class="btn block" data-action="reset-settings">${T('Сбросить настройки')}</button>
-        <p class="xs muted">${T('Таймеры, схема, разминка, растяжка, мини-плеер — по умолчанию. Тренировки, TM, имя и язык остаются.')}</p>
+        <p class="xs muted">${T('Таймеры, схема, разминка, растяжка, мини-плеер — по умолчанию. Тренировки, TM, имя, язык и тема остаются.')}</p>
         ${(() => { const u = undoInfo(); return u ? `<button class="btn primary block" data-action="reset-undo">${T('Отменить сброс: {0}', [T(RESET_NAMES[u.kind] || RESET_NAMES.settings)])}</button><p class="xs muted">${T('Сброс сделан {0}.', [fmtDate(u.at)])}</p>` : ''; })()}
       </article>
       <article class="card"><h3>${T('Опасная зона')}</h3>
@@ -3868,7 +3969,7 @@
     const lc = $('lang-code'); if (lc) lc.textContent = LANG.toUpperCase();
   }
   function render() {
-    applyLang();
+    applyTheme(); applyLang();
     renderHeader(); renderTabs();
     if (state.tab === 'today') renderToday();
     if (state.tab === 'plan') renderPlan();
@@ -4020,6 +4121,12 @@
         const k = String(Number(id)); if (!(k in state.gear.pairs)) return;
         const i = PAIR_STEPS.indexOf(pairsOf(k));
         state.gear.pairs[k] = PAIR_STEPS[clamp(i + d, 0, PAIR_STEPS.length - 1)]; break;
+      }
+      case 'theme': {
+        if (!THEMES.includes(id) || state.theme === id) return;
+        state.theme = id; save(); render();
+        toast(id === 'auto' ? T('Тема как на телефоне') : id === 'dark' ? T('Тёмная тема') : T('Светлая тема'));
+        return;
       }
       case 'gear-reset': state.gear = clone(DEFAULTS.gear); save(); render(); toast(T('Гриф 20 кг и все блины без ограничений')); return;
       case 'setup-save': return setupSave();
@@ -4361,6 +4468,9 @@
     };
     hd.addEventListener('pointerup', end); hd.addEventListener('pointercancel', end);
   }
+
+  // v10.19: телефон сменил тему (например, вечером) — в режиме «Авто» трекер меняется сразу
+  if (themeMq) { const onScheme = () => { if (state.theme === 'auto') { applyTheme(); if (state.tab === 'more') renderMore(); } }; if (themeMq.addEventListener) themeMq.addEventListener('change', onScheme); else if (themeMq.addListener) themeMq.addListener(onScheme); }
 
   /* Старт */
   if (BAR_ONLY && !['bar', 'progress', 'more'].includes(state.tab)) state.tab = 'bar';

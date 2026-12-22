@@ -15,7 +15,7 @@ if (page === html) throw new Error('не нашёл подключение i18n.
 let failures = 0, passes = 0;
 const ok = (cond, msg) => { if (cond) passes++; else { failures++; console.error('  ✗ ' + msg); } };
 
-function boot(query = '', storage = null) {
+function boot(query = '', storage = null, opts = {}) {
   const errors = [];
   const vc = new VirtualConsole();
   vc.on('jsdomError', e => errors.push(String(e && (e.stack || e.message) || e)));
@@ -24,7 +24,7 @@ function boot(query = '', storage = null) {
     url: 'https://example.test/liftup-bellydown/' + query,
     runScripts: 'dangerously', pretendToBeVisual: true, virtualConsole: vc,
     beforeParse(w) {
-      w.matchMedia = q => ({ matches: false, media: q, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {} });
+      w.matchMedia = q => ({ matches: !!(opts.dark && /prefers-color-scheme: dark/.test(q)), media: q, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {} });
       w.scrollTo = () => {}; w.confirm = () => true; w.prompt = () => null; w.alert = () => {};
       w.HTMLElement.prototype.scrollIntoView = function () {};
       if (storage) for (const [k, v] of Object.entries(storage)) w.localStorage.setItem(k, v);
@@ -1491,6 +1491,46 @@ if (vge('10.18')) {
   const bad = boot('', { 'silovoy-kontur-v5': JSON.stringify({ version: 9, gear: { bar: 99, pairs: { '25': 'x', '20': 3, '10': 7, '3': 2 } } }) });
   const bg = bad.w.__tracker.state.gear;
   ok(bg.bar === 20 && bg.pairs['25'] === -1 && bg.pairs['20'] === 3 && bg.pairs['10'] === -1 && !('3' in bg.pairs) && bad.errors.length === 0, 'испорченные настройки грифа чинятся: ' + JSON.stringify(bg));
+  bad.w.close();
+}
+
+if (vge('10.19')) {
+  console.log('v10.19. Тема: авто, светлая, тёмная');
+  const st0 = { version: 9, setupDone: true, scheme: '531', week: 1, cycle: 1, workout: 'A', tm: { squat: 110, bench: 80, deadlift: 140, press: 50 }, logs: [], tab: 'more', disclaimerAt: 1, nameAsked: true, body: { remind: false } };
+  const light = boot('', { 'silovoy-kontur-v5': JSON.stringify(st0) });
+  ok(light.w.__tracker.state.theme === 'auto', 'старые данные: тема «Авто»');
+  ok(light.d.documentElement.getAttribute('data-theme') === 'light', 'светлый телефон → светлая тема');
+  ok(light.d.getElementById('theme-color').getAttribute('content') === '#d5d7d2', 'цвет строки браузера — светлый фон');
+  light.w.close();
+  const dk = boot('', { 'silovoy-kontur-v5': JSON.stringify(st0) }, { dark: true });
+  const { w, d, errors } = dk, tr = w.__tracker;
+  click(w, d.querySelector('[data-action="lang"][data-lang="ru"]'));
+  click(w, d.querySelector('[data-tab="more"]'));
+  ok(d.documentElement.getAttribute('data-theme') === 'dark', 'тёмный телефон → тёмная тема');
+  ok(d.getElementById('theme-color').getAttribute('content') === '#121417', 'цвет строки браузера — тёмный фон');
+  ok($$(d, '#theme-settings [data-action="theme"]').length === 3, 'в «Ещё» три кнопки темы');
+  ok(d.querySelector('#theme-settings [data-id="auto"]').getAttribute('aria-pressed') === 'true', 'по умолчанию выбрано «Авто»');
+  click(w, d.querySelector('#theme-settings [data-id="light"]'));
+  ok(tr.state.theme === 'light' && d.documentElement.getAttribute('data-theme') === 'light', 'вручную «Светлая» при тёмном телефоне');
+  ok(w.localStorage.getItem('silovoy-kontur-theme') === 'light', 'копия выбора для <head>');
+  click(w, d.querySelector('#theme-settings [data-id="dark"]'));
+  ok(tr.state.theme === 'dark' && d.documentElement.getAttribute('data-theme') === 'dark', 'вручную «Тёмная»');
+  click(w, d.querySelector('[data-action="reset-settings"]'));
+  ok(tr.state.theme === 'dark', 'сброс настроек тему не трогает');
+  for (const lang of ['uk', 'en', 'he', 'ar']) {
+    click(w, d.getElementById('lang-btn')); click(w, d.querySelector(`[data-action="lang"][data-lang="${lang}"]`));
+    tr.MISS.clear();
+    click(w, d.querySelector('#theme-settings [data-id="auto"]')); click(w, d.querySelector('#theme-settings [data-id="light"]'));
+    ok(tr.MISS.size === 0, `${lang}: тема переведена: ` + [...tr.MISS].join(' | '));
+  }
+  ok(errors.length === 0, 'v10.19: нет ошибок JS: ' + errors.join(' | '));
+  const saved = w.localStorage.getItem('silovoy-kontur-v5');
+  w.close();
+  const r1 = boot('', { 'silovoy-kontur-v5': saved }, { dark: true });
+  ok(r1.w.__tracker.state.theme === 'light' && r1.d.documentElement.getAttribute('data-theme') === 'light', 'после перезапуска тема сохраняется');
+  r1.w.close();
+  const bad = boot('', { 'silovoy-kontur-v5': JSON.stringify(Object.assign({}, st0, { theme: 'neon' })) });
+  ok(bad.w.__tracker.state.theme === 'auto' && bad.errors.length === 0, 'неизвестная тема → «Авто»');
   bad.w.close();
 }
 
