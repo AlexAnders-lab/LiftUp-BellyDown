@@ -1534,5 +1534,82 @@ if (vge('10.19')) {
   bad.w.close();
 }
 
+if (vge('10.20')) {
+  console.log('v10.20. Гири 35+');
+  const st0 = { version: 9, setupDone: true, scheme: '531', week: 1, cycle: 1, workout: 'A', tm: { squat: 110, bench: 80, deadlift: 140, press: 50 }, logs: [], tab: 'today', disclaimerAt: 1, nameAsked: true, body: { remind: false } };
+  const { w, d, errors } = boot('', { 'silovoy-kontur-v5': JSON.stringify(st0) });
+  const tr = w.__tracker;
+  click(w, d.querySelector('[data-action="lang"][data-lang="ru"]'));
+  ok(tr.state.kb && tr.state.kb.on === true && tr.state.kb.day === 'A' && tr.state.kb.logs.length === 0, 'старые данные: гири включены, тренировка A, журнал пуст');
+  const tab = d.querySelector('.tabbar [data-tab="kb"]');
+  ok(tab && !tab.hidden, 'вкладка «Гири» есть');
+  click(w, tab);
+  ok(visiblePanel(d) && visiblePanel(d).id === 'panel-kb', 'открывается панель гирь');
+  ok($$(d, '#panel-kb [data-action="kb-day"]').length === 3, 'три тренировки A, B, C');
+  ok($$(d, '#panel-kb .kb-item').length === tr.KB_DAYS.A.items.length, 'все упражнения тренировки A');
+  ok(d.getElementById('panel-kb').textContent.includes('16 кг · 8 × 5'), 'свинг: 16 кг · 8 × 5');
+  const tm0 = JSON.stringify(tr.state.tm), logs0 = tr.state.logs.length;
+  click(w, d.querySelector('[data-action="kb-start"]'));
+  ok(tr.state.kb.session && tr.state.kb.session.day === 'A', 'тренировка с гирями началась');
+  ok(!tr.state.session, '5/3/1 не начинается');
+  ok($$(d, '#panel-kb [data-action="kb-set"]').length === tr.KB_DAYS.A.items.reduce((a, it) => a + it.steps[0].sets, 0), 'кнопки подходов по плану');
+  click(w, d.querySelector('[data-action="kb-set"][data-id="a1"][data-i="0"]'));
+  ok(tr.state.kb.session.sets.a1[0] === true && tr.state.rest, 'подход ✓ и запуск отдыха');
+  for (let i = 0; i < 8; i++) { const b = d.querySelector(`[data-action="kb-set"][data-id="a1"][data-i="${i}"]`); if (b && b.getAttribute('aria-pressed') !== 'true') click(w, b); }
+  ok(tr.state.kb.session.sets.a1.every(Boolean), 'все подходы свинга отмечены');
+  click(w, d.querySelector('[data-action="kb-day"][data-id="B"]'));
+  ok(tr.state.kb.day === 'A', 'во время тренировки другую не выбрать');
+  click(w, d.querySelector('[data-action="kb-finish"]'));
+  ok(!tr.state.kb.session && tr.state.kb.logs.length === 1 && tr.state.kb.logs[0].day === 'A', 'тренировка записана');
+  ok(tr.state.kb.lvl.a1 === 1 && !tr.state.kb.lvl.a2, 'свинг: следующий шаг, остальные на месте');
+  ok(tr.state.kb.next === 'B' && tr.state.kb.day === 'B', 'следующая — B');
+  ok(JSON.stringify(tr.state.tm) === tm0 && tr.state.logs.length === logs0, '5/3/1 не изменился');
+  // 32 кг только с согласия
+  tr.state.kb.lvl.a1 = 2; tr.state.kb.day = 'A'; tr.save(); click(w, d.querySelector('[data-tab="kb"]'));
+  click(w, d.querySelector('[data-action="kb-start"]'));
+  for (let i = 0; i < 10; i++) click(w, d.querySelector(`[data-action="kb-set"][data-id="a1"][data-i="${i}"]`));
+  click(w, d.querySelector('[data-action="kb-finish"]'));
+  ok(tr.state.kb.lvl.a1 === 2 && tr.state.kb.gate.a1 === true, 'на 32 кг не переводит сам');
+  tr.state.kb.day = 'A'; tr.save(); click(w, d.querySelector('[data-tab="kb"]'));
+  ok(d.querySelector('[data-action="kb-gate-yes"][data-id="a1"]'), 'спрашивает про 32 кг');
+  click(w, d.querySelector('[data-action="kb-gate-yes"][data-id="a1"]'));
+  ok(tr.state.kb.lvl.a1 === 3 && !tr.state.kb.gate.a1 && tr.kbPlan('a1').startsWith('32'), 'после согласия — 32 кг');
+  click(w, d.querySelector('[data-action="kb-lvl"][data-id="a1"][data-delta="-1"]'));
+  ok(tr.state.kb.lvl.a1 === 2, 'кнопка «Легче»');
+  // отмена без записи
+  click(w, d.querySelector('[data-action="kb-start"]'));
+  click(w, d.querySelector('[data-action="kb-cancel"]'));
+  ok(!tr.state.kb.session && tr.state.kb.logs.length === 2, 'отмена без записи');
+  // режимы всех тренировок рисуются без ошибок
+  for (const day of ['B', 'C']) { click(w, d.querySelector(`[data-action="kb-day"][data-id="${day}"]`)); ok($$(d, '#panel-kb .kb-item').length === tr.KB_DAYS[day].items.length, `тренировка ${day} показана`); }
+  // вкладку можно скрыть
+  click(w, d.querySelector('[data-tab="more"]'));
+  const sw = d.querySelector('[data-action="kb-on"]'); sw.checked = false; sw.dispatchEvent(new w.Event('change', { bubbles: true }));
+  ok(tr.state.kb.on === false && d.querySelector('.tabbar [data-tab="kb"]').hidden, 'вкладку «Гири» можно скрыть');
+  sw.checked = true; d.querySelector('[data-action="kb-on"]').checked = true; d.querySelector('[data-action="kb-on"]').dispatchEvent(new w.Event('change', { bubbles: true }));
+  for (const lang of ['uk', 'en', 'he', 'ar']) {
+    click(w, d.getElementById('lang-btn')); click(w, d.querySelector(`[data-action="lang"][data-lang="${lang}"]`));
+    tr.MISS.clear();
+    click(w, d.querySelector('[data-tab="kb"]'));
+    for (const day of ['A', 'B', 'C']) click(w, d.querySelector(`[data-action="kb-day"][data-id="${day}"]`));
+    click(w, d.querySelector('[data-action="kb-start"]')); click(w, d.querySelector('[data-action="kb-finish"]'));
+    click(w, d.querySelector('[data-tab="more"]'));
+    ok(tr.MISS.size === 0, `${lang}: «Гири» переведены: ` + [...tr.MISS].join(' | '));
+  }
+  ok(errors.length === 0, 'v10.20: нет ошибок JS: ' + errors.join(' | '));
+  const saved = w.localStorage.getItem('silovoy-kontur-v5');
+  w.close();
+  const r1 = boot('', { 'silovoy-kontur-v5': saved });
+  ok(r1.w.__tracker.state.kb.logs.length === 2 && r1.w.__tracker.state.kb.lvl.a1 === 2, 'после перезапуска журнал и шаги на месте');
+  r1.w.close();
+  const bad = boot('', { 'silovoy-kontur-v5': JSON.stringify(Object.assign({}, st0, { kb: { on: 'x', day: 'Z', lvl: { a1: 99, zz: 3 }, gate: { a1: 1 }, session: { day: 'Q' }, logs: [{ at: 0 }, 5] } })) });
+  const bk = bad.w.__tracker.state.kb;
+  ok(bk.on === true && bk.day === 'A' && bk.lvl.a1 === bad.w.__tracker.KB_ITEMS.a1.steps.length - 1 && !('zz' in bk.lvl) && !bk.gate.a1 && !bk.session && bk.logs.length === 0 && bad.errors.length === 0, 'испорченные данные гирь чинятся');
+  bad.w.close();
+  const bar = boot('?app=bar', { 'silovoy-kontur-v5': JSON.stringify(st0) });
+  ok(!bar.d.querySelector('.tabbar [data-tab="kb"]') && bar.errors.length === 0, 'в приложении «Турник» вкладки гирь нет');
+  bar.w.close();
+}
+
 console.log(`\n${passes} проверок прошло, ${failures} не прошло`);
 process.exit(failures ? 1 : 0);
