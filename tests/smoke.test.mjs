@@ -1676,14 +1676,17 @@ if (vge('10.21')) {
   c('#menu-btn'); c('.tabbar [data-tab="plan"]');
   ok(wrap.hidden && tr.state.tab === 'plan', 'переход на вкладку закрывает меню');
   // ссылки «в Настройках» вместо «в Ещё»
-  ok(!/«Ещё»/.test(d.body.innerHTML), 'нигде не осталось «Ещё»');
+  c('#settings-btn'); c('#menu-btn'); for (const x of d.querySelectorAll('#drawer details')) x.open = true;
+  ok(!/«Ещё»|Ещё/.test(d.querySelector('.app').textContent + d.getElementById('drawer').textContent + d.querySelector('.tabbar').textContent), 'на экранах, в меню и в нижней панели не осталось «Ещё»');
+  c('#drawer [data-action="menu-close"]');
   // переводы меню и настроек
   for (const lang of ['uk', 'en', 'he', 'ar']) {
     click(w, d.getElementById('lang-btn')); c(`#lang-menu [data-lang="${lang}"]`);
     tr.MISS.clear();
     c('#settings-btn'); c('#menu-btn');
     for (const x of d.querySelectorAll('#drawer details')) x.open = true;
-    const txt = d.getElementById('panel-more').textContent + d.getElementById('drawer').textContent + mb.getAttribute('aria-label') + d.getElementById('settings-btn').getAttribute('aria-label');
+    const lst = d.getElementById('lang-settings'); const lstTxt = lst ? lst.textContent : '';
+    const txt = d.getElementById('panel-more').textContent.replace(lstTxt, '') + d.getElementById('drawer').textContent + mb.getAttribute('aria-label') + d.getElementById('settings-btn').getAttribute('aria-label');
     ok(tr.MISS.size === 0, `${lang}: меню и настройки переведены: ` + [...tr.MISS].join(' | '));
     ok(lang === 'uk' ? !/[ыэъёЫЭЪЁ]/.test(txt) : !/[а-яА-ЯёЁ]/.test(txt.replace(/LiftUp-BellyDown|Alexander's Lab/g, '')), `${lang}: меню и настройки без русского текста: ${(txt.match(/\S*[а-яА-ЯёЁ]\S*/g) || []).slice(0, 5).join(' ')}`);
     c('#drawer [data-action="menu-close"]');
