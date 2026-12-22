@@ -765,6 +765,12 @@
     :root[data-theme="dark"] .lang-menu { box-shadow: 0 12px 28px rgba(0,0,0,.55); }
     :root[data-theme="dark"] .session-bar { border-top-color: var(--line); }
     :root[data-theme="dark"] .fig-box { background: var(--surface2); }
+    /* v10.20: «Гири 35+» */
+    .kb-plan { font-variant-numeric: tabular-nums; }
+    .kb-sets { display: flex; flex-wrap: wrap; gap: 8px; }
+    .kb-sets .chip { display: inline-flex; align-items: center; min-width: 48px; min-height: 48px; padding: 0 10px; justify-content: center; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .kb-lvl { gap: 8px; } .kb-lvl .btn { min-height: 40px; padding: 0 12px; font-size: .875rem; }
+    .kb-item .notice p + .row { margin-top: 8px; }
     /* Переключатель темы в «Ещё» */
     .theme-switch { grid-template-columns: repeat(3, 1fr); margin-bottom: 0; }
   </style>
@@ -799,6 +805,7 @@
     <section data-panel="progress" id="panel-progress" hidden></section>
     <section data-panel="bar" id="panel-bar" hidden></section>
     <section data-panel="iso" id="panel-iso" hidden></section>
+    <section data-panel="kb" id="panel-kb" hidden></section>
     <section data-panel="more" id="panel-more" hidden></section>
   </main>
   <div class="footer" id="footer"></div>
@@ -826,6 +833,7 @@
   <button class="tab" data-tab="bar" data-bw="pullup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 4h18M7 4v5M17 4v5"/><circle cx="12" cy="9" r="2.2"/><path d="M8.5 20l1.5-6.5h4L15.5 20M9 11.5l3 2 3-2"/></svg><span data-i18n="Подтяг.">Подтяг.</span></button>
   <button class="tab" data-tab="bar" data-bw="dips"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9h6M14 9h6M7 9v11M17 9v11"/><circle cx="12" cy="5" r="2"/><path d="M9.5 9.5l2.5 4 2.5-4M12 13.5V18"/></svg><span data-i18n="Брусья">Брусья</span></button>
   <button class="tab" data-tab="iso"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l2.5 2M10 3h4"/></svg><span data-i18n="Статика">Статика</span></button>
+  <button class="tab" data-tab="kb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8.5 9.5a3.5 3.5 0 1 1 7 0"/><circle cx="12" cy="15" r="5.5"/></svg><span data-i18n="Гири">Гири</span></button>
   <button class="tab" data-tab="progress"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 19h16M7 16v-4M12 16V8M17 16v-7"/></svg><span data-i18n="Прогресс">Прогресс</span></button>
   <button class="tab" data-tab="more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M4.2 6.2l2.1 2.1M17.7 15.7l2.1 2.1M2.5 12h3M18.5 12h3M4.2 17.8l2.1-2.1M17.7 8.3l2.1-2.1"/></svg><span data-i18n="Ещё">Ещё</span></button>
 </div></nav>
@@ -835,7 +843,7 @@
 <div class="sheet-wrap" id="flow" hidden><div class="sheet flow" role="dialog" aria-modal="true" aria-labelledby="flow-title" id="flow-body"></div></div>
 <div class="sheet-wrap" id="sheet" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" id="sheet-body"></div></div>
 
-<script src="i18n.js?v=10.19"></script>
+<script src="i18n.js?v=10.20"></script>
 <script>
 (() => {
   'use strict';
@@ -902,7 +910,7 @@
     $id('manifest-link').href = 'bar.webmanifest';
     $id('touch-icon').href = 'icons/apple-touch-icon-bar.png';
     $id('app-title').content = 'Турник';
-    document.querySelectorAll('[data-tab="today"], [data-tab="plan"]').forEach(b => b.remove());
+    document.querySelectorAll('[data-tab="today"], [data-tab="plan"], .tabbar [data-tab="kb"]').forEach(b => b.remove());
     document.documentElement.classList.add('bar-only');
   } else {
     document.querySelectorAll('.tabbar [data-bw="dips"]').forEach(b => b.remove());
@@ -1196,7 +1204,7 @@
     formUrl: '',
     fields: { rating: '', minus: '', add: '', remove: '', meta: '' },
   };
-  const APP_VERSION = '10.19';
+  const APP_VERSION = '10.20';
 
   // Справочники → живые переводы
   loc(EX, ['name']); loc(DAYS, ['title', 'place', 'sub', 'short']); locMap(LEVELS); locMap(SRC);
@@ -1250,7 +1258,7 @@
      ===================================================================== */
   const ISO_STEP = 5, ISO_LEAD = 3, ISO_OVER = 180, ISO_LOG_MAX = 300;
   const ISO_LEVELS = { high: 'Сильные доказательства', mid: 'Средние доказательства', low: 'Слабые доказательства', practice: 'Практика тренеров' };
-  const ISO_KIND = { ma: 'мета-анализ', rct: 'РКИ', cochrane: 'Кокрейн-обзор', rev: 'обзор', norms: 'нормы' };
+  const ISO_KIND = { ma: 'мета-анализ', rct: 'РКИ', cochrane: 'Кокрейн-обзор', rev: 'обзор', norms: 'нормы', lab: 'лабораторное исследование', ctl: 'нерандомизированное исследование' };
   const ISO_EX = {
     wallsit: { name: 'Пристенный присед', sets: 4, rest: 120, start: 30, cap: 120, area: 'knee', lvl: 'high', prop: 'wall',
       cue: 'Спина и таз прижаты к стене, бёдра почти параллельно полу, колени над стопами.',
@@ -1309,6 +1317,82 @@
       pose: { H: [40, 32], N: [44, 46], P: [58, 94], LE: [38, 62], LH: [18, 56], RE: [40, 64], RH: [18, 60], LK: [64, 122], LF: [72, 150], RK: [68, 122], RF: [78, 150] } },
   };
   loc(ISO_EX, ['name', 'cue', 'harder', 'ev']); locMap(ISO_LEVELS); locMap(ISO_KIND);
+
+  /* =====================================================================
+     v10.20: «Гири 35+» — отдельная домашняя программа с гирями 10, 16 и 32 кг.
+     Не связана с 5/3/1, турником и «Статикой». Три тренировки по кругу: A → B → C.
+     У каждого упражнения тренировки — лестница шагов (вес, подходы, повторы).
+     Все подходы ✓ → в следующий раз следующий шаг. На первый шаг с 32 кг — только с согласия.
+     mode: reps (подходы × повторы), ladder (лесенки 1·2·…·top), int (интервалы работа/отдых),
+           rounds (круги), emom (каждую минуту), time (секунды на руку)
+     ===================================================================== */
+  const KB_EX = {
+    swing: { name: 'Свинг двумя руками', lvl: 'mid', area: 'back',
+      cue: 'Движение из таза, а не приседом: отводи таз назад, спина прямая, гиря уходит между бёдер выше колен. Резко выпрями таз и сожми ягодицы — гиря сама «всплывает» до уровня груди, руки её только направляют.',
+      ev: 'В РКИ 6 недель свингов дважды в неделю (12 раундов: 30 с работа, 30 с отдых, гиря 12–16 кг) подняли максимум полуприседа на 9,8% и прыжок вверх на 19,8% — так же, как прыжки с весом. Свинг с 32 кг даёт импульс силы больше, чем присед со штангой на 60% от максимума. В другом РКИ штанговые движения подняли силу больше, чем гири, но гири тоже её растили.',
+      src: [['Lake 2012 · J Strength Cond Res', 22580981, 'rct'], ['Otto 2012 · J Strength Cond Res', 22344061, 'rct'], ['Lake 2012 · J Strength Cond Res (механика свинга)', 22207261, 'lab']] },
+    cleanPress: { name: 'Взятие на грудь и жим', sides: true, lvl: 'practice', area: 'shoulder',
+      cue: 'Взятие: гиря идёт близко к телу и мягко ложится на предплечье, кисть прямая. Жим: напряги ягодицы и пресс, выжми гирю над плечом до прямой руки. Лесенка 1·2·3: 1 повтор каждой рукой, потом 2, потом 3 — это одна лесенка.',
+      ev: 'Лесенки взятия и жима — схема Павла Цацулина (StrongFirst, «Enter the Kettlebell»). Исследований именно этой схемы нет: это давняя практика тренеров.',
+      src: [] },
+    goblet: { name: 'Гоблет-присед', lvl: 'low', area: 'knee',
+      cue: 'Гиря у груди за «рога». Стопы чуть шире плеч, садись между пяток, локти внутри колен, спина прямая. Вставай, толкаясь всей стопой.',
+      ev: 'Гоблет-присед входил в гиревую программу РКИ: за 6 недель сила приседа выросла, хотя меньше, чем у тех, кто делал штангу.',
+      src: [['Otto 2012 · J Strength Cond Res', 22344061, 'rct']] },
+    row: { name: 'Тяга гири в наклоне', sides: true, lvl: 'practice', area: 'back',
+      cue: 'Свободной рукой обопрись о стул или колено, спина прямая. Тяни гирю к поясу, локоть назад, лопатку к позвоночнику, без рывка корпусом.',
+      ev: 'Обычное упражнение для спины в программах с гирями и гантелями; отдельных исследований гиревой тяги мало.',
+      src: [] },
+    tgu: { name: 'Турецкий подъём', sides: true, lvl: 'practice', area: 'shoulder',
+      cue: 'Медленно, по шагам: лёжа, гиря на прямой руке → на локоть → на ладонь → мост → колено назад → встать, и так же вниз. Смотри на гирю, рука всё время вертикально. Первый раз — без гири.',
+      ev: 'Турецкий подъём — базовое упражнение StrongFirst для плеча и корпуса. Исследования в основном измеряли работу мышц, а не долгий эффект.',
+      src: [] },
+    snatch: { name: 'Рывок гири', sides: true, lvl: 'low', area: 'shoulder',
+      cue: 'Начало как у свинга одной рукой, но гиря идёт вверх близко к телу, и в конце «пробиваешь» её кистью — она мягко ложится на предплечье над головой. Вниз — бросай гирю назад между ног, отводя таз. Рывок ещё не освоен — делай свинг одной рукой.',
+      ev: 'В исследовании 4 недели рывков по 20 минут (15 с работа, 15 с отдых) подняли МПК примерно на 6% у футболисток, а у круговой со свободными весами МПК не изменился. Участниц 17, случайное распределение по группам не описано. По механике рывок близок к свингу.',
+      src: [['Falatic 2015 · J Strength Cond Res', 26102260, 'ctl'], ['Lake 2014 · J Strength Cond Res', 24845206, 'lab']] },
+    circuit: { name: 'Круг: присед, отжимания, тяга, взятие', lvl: 'low', area: 'back',
+      cue: 'Подряд без отдыха: гоблет-присед × 10, отжимания × 10, тяга в наклоне × 8 каждой рукой, взятие на грудь × 5 каждой рукой. Отдых между кругами. Темп ровный, техника важнее скорости.',
+      ev: 'В РКИ 8 недель гиревой тренировки 3 раза в неделю у работников с болями: меньше боли в шее, плечах и пояснице, сильнее мышцы спины, но аэробная форма не выросла. Выносливость здесь дают в основном интервалы: свинг 30/30 и рывок 15/15.',
+      src: [['Jay 2011 · Scand J Work Environ Health', 21107513, 'rct']] },
+    complex: { name: 'Комплекс: взятие, жим, присед', sides: true, lvl: 'practice', area: 'shoulder',
+      cue: 'Каждую минуту одной рукой: 2 взятия → 1 жим → 3 фронтальных приседа с гирей у груди, следующую минуту — другой рукой. Что осталось от минуты — отдых.',
+      ev: 'Комплексы «каждую минуту» — практика гиревых тренеров (StrongFirst, RKC): сила и мощность с небольшой долей выносливости за короткое время.',
+      src: [] },
+    carry: { name: 'Переноска гири в одной руке', sides: true, lvl: 'practice', area: 'back',
+      cue: 'Гиря в одной руке у бедра, плечи ровно, корпус не заваливается в сторону. Иди медленно короткими шагами или стой на месте. Потом другая рука.',
+      ev: 'Переноска «чемодан» — практика тренеров для хвата и боковых мышц корпуса; долгих исследований мало.',
+      src: [] },
+  };
+  const KB_DAYS = {
+    A: { name: 'Сила и взрыв', min: '40–45 мин',
+      focus: 'Тяжёлые свинги на мощность, жим лесенкой, присед и тяга. Отдыхай полностью, каждый повтор — быстро и чисто, не до отказа.',
+      items: [
+        { id: 'a1', ex: 'swing', steps: [{ kg: 16, sets: 8, reps: 5, rest: 60 }, { kg: 16, sets: 10, reps: 5, rest: 60 }, { kg: 16, sets: 10, reps: 8, rest: 60 }, { kg: 32, sets: 6, reps: 5, rest: 90, heavy: 1 }, { kg: 32, sets: 8, reps: 5, rest: 90 }, { kg: 32, sets: 10, reps: 5, rest: 90 }, { kg: 32, sets: 10, reps: 8, rest: 90 }] },
+        { id: 'a2', ex: 'cleanPress', mode: 'ladder', steps: [{ kg: 16, sets: 3, top: 3, rest: 90 }, { kg: 16, sets: 4, top: 3, rest: 90 }, { kg: 16, sets: 5, top: 3, rest: 90 }, { kg: 16, sets: 3, top: 4, rest: 120 }, { kg: 16, sets: 4, top: 4, rest: 120 }, { kg: 16, sets: 5, top: 4, rest: 120 }, { kg: 16, sets: 3, top: 5, rest: 120 }, { kg: 16, sets: 4, top: 5, rest: 120 }, { kg: 16, sets: 5, top: 5, rest: 120 }] },
+        { id: 'a3', ex: 'goblet', steps: [{ kg: 16, sets: 3, reps: 8, rest: 90 }, { kg: 16, sets: 4, reps: 8, rest: 90 }, { kg: 16, sets: 5, reps: 8, rest: 90 }, { kg: 32, sets: 3, reps: 3, rest: 120, heavy: 1 }, { kg: 32, sets: 4, reps: 4, rest: 120 }, { kg: 32, sets: 5, reps: 5, rest: 120 }] },
+        { id: 'a4', ex: 'row', steps: [{ kg: 16, sets: 3, reps: 10, rest: 60 }, { kg: 16, sets: 3, reps: 12, rest: 60 }, { kg: 32, sets: 3, reps: 5, rest: 90 }, { kg: 32, sets: 4, reps: 6, rest: 90 }, { kg: 32, sets: 5, reps: 6, rest: 90 }, { kg: 32, sets: 5, reps: 8, rest: 90 }] },
+        { id: 'a5', ex: 'tgu', steps: [{ kg: 10, sets: 3, reps: 1, rest: 30 }, { kg: 10, sets: 5, reps: 1, rest: 30 }, { kg: 16, sets: 3, reps: 1, rest: 45 }, { kg: 16, sets: 5, reps: 1, rest: 45 }] },
+      ] },
+    B: { name: 'Круговая', min: '35–40 мин',
+      focus: 'Немного выносливости: интервалы свингов по схеме из РКИ, круг на всё тело и переноска гири.',
+      items: [
+        { id: 'b1', ex: 'swing', mode: 'int', steps: [{ kg: 16, sets: 12, work: 30, rest: 30 }, { kg: 16, sets: 15, work: 30, rest: 30 }, { kg: 16, sets: 18, work: 30, rest: 30 }, { kg: 16, sets: 20, work: 30, rest: 30 }, { kg: 32, sets: 10, work: 20, rest: 40, heavy: 1 }, { kg: 32, sets: 12, work: 20, rest: 40 }, { kg: 32, sets: 15, work: 20, rest: 40 }] },
+        { id: 'b2', ex: 'circuit', mode: 'rounds', steps: [{ kg: 16, sets: 3, rest: 90 }, { kg: 16, sets: 4, rest: 90 }, { kg: 16, sets: 5, rest: 90 }, { kg: 16, sets: 5, rest: 60 }] },
+        { id: 'b3', ex: 'carry', mode: 'time', steps: [{ kg: 16, sets: 3, sec: 30, rest: 45 }, { kg: 16, sets: 3, sec: 45, rest: 45 }, { kg: 32, sets: 3, sec: 20, rest: 60 }, { kg: 32, sets: 3, sec: 30, rest: 60 }, { kg: 32, sets: 3, sec: 40, rest: 60 }] },
+      ] },
+    C: { name: 'Смешанная', min: '35–40 мин',
+      focus: 'Рывок на выносливость и мощность, комплекс на силу, тяжёлые свинги в конце.',
+      items: [
+        { id: 'c1', ex: 'snatch', mode: 'int', steps: [{ kg: 10, sets: 10, work: 15, rest: 15 }, { kg: 16, sets: 10, work: 15, rest: 15 }, { kg: 16, sets: 14, work: 15, rest: 15 }, { kg: 16, sets: 20, work: 15, rest: 15 }, { kg: 16, sets: 24, work: 15, rest: 15 }] },
+        { id: 'c2', ex: 'complex', mode: 'emom', steps: [{ kg: 16, sets: 8 }, { kg: 16, sets: 10 }, { kg: 16, sets: 12 }] },
+        { id: 'c3', ex: 'swing', steps: [{ kg: 16, sets: 5, reps: 10, rest: 60 }, { kg: 32, sets: 3, reps: 5, rest: 90, heavy: 1 }, { kg: 32, sets: 5, reps: 5, rest: 90 }, { kg: 32, sets: 5, reps: 8, rest: 90 }, { kg: 32, sets: 5, reps: 10, rest: 90 }] },
+      ] },
+  };
+  const KB_ORDER = ['A', 'B', 'C'];
+  const KB_ITEMS = {}; KB_ORDER.forEach(d => KB_DAYS[d].items.forEach(it => { KB_ITEMS[it.id] = Object.assign({ day: d }, it); }));
+  const KB_WARM = ['Гало с гирей 10 кг — по 5 в каждую сторону', 'Гоблет-присед с паузой внизу, 10–16 кг — 5 раз, раздвигай колени локтями', 'Наклон с прямой спиной без веса, руки на поясе — 10 раз', 'Ягодичный мост — 10 раз', 'Лёгкие свинги 16 кг — 10 раз'];
+  loc(KB_EX, ['name', 'cue', 'ev']); loc(KB_DAYS, ['name', 'min', 'focus']); locMap(KB_WARM);
   // нужны уже в migrate (clamp и num объявлены ниже, но вызываются позже — к тому времени готовы)
   // v10.17: у толчков цель — число толчков в подходе (шаг 1, от 3), у удержаний — секунды (шаг 5)
   function isoStepOf(id) { return ISO_EX[id].mode === 'pulse' ? 1 : ISO_STEP; }
@@ -1381,6 +1465,9 @@
     iso: { on: true, sound: true, bells: true, marks: true, silent: false, active: 'wallsit', ex: {}, session: null, logs: [] },
     // v10.19: тема. auto — как на телефоне, light | dark — выбор вручную
     theme: 'auto',
+    // v10.20: «Гири 35+». day — выбранная тренировка, next — следующая по кругу, lvl: id упражнения → шаг,
+    // gate: id → ждёт согласия перейти на 32 кг; session: { day, at, sets: { id: [true|false] } }; logs — новые в начале
+    kb: { on: true, day: 'A', next: 'A', lvl: {}, gate: {}, session: null, logs: [] },
   };
 
   /* =====================================================================
@@ -1454,6 +1541,26 @@
     return out;
   }
 
+  function kbMigrate(r) {
+    const o = clone(DEFAULTS.kb);
+    if (!isObj(r)) return o;
+    if (typeof r.on === 'boolean') o.on = r.on;
+    if (KB_DAYS[r.day]) o.day = r.day;
+    if (KB_DAYS[r.next]) o.next = r.next;
+    if (isObj(r.lvl)) Object.keys(KB_ITEMS).forEach(id => { const v = Math.round(Number(r.lvl[id])); if (Number.isFinite(v) && v > 0) o.lvl[id] = Math.min(v, KB_ITEMS[id].steps.length - 1); });
+    if (isObj(r.gate)) Object.keys(KB_ITEMS).forEach(id => { if (r.gate[id] === true) o.gate[id] = true; });
+    const ss = r.session;
+    if (isObj(ss) && KB_DAYS[ss.day] && isObj(ss.sets) && Number(ss.at) > 0) {
+      o.session = { day: ss.day, at: Number(ss.at), sets: {} };
+      KB_DAYS[ss.day].items.forEach(it => { const a = Array.isArray(ss.sets[it.id]) ? ss.sets[it.id] : []; o.session.sets[it.id] = a.slice(0, 40).map(v => v === true); });
+      o.day = ss.day;
+    }
+    o.logs = (Array.isArray(r.logs) ? r.logs : []).filter(l => isObj(l) && KB_DAYS[l.day] && Number(l.at) > 0 && Array.isArray(l.items)).slice(0, 60).map(l => ({
+      at: Number(l.at), day: l.day, min: Math.max(0, Math.round(Number(l.min) || 0)),
+      items: l.items.filter(x => isObj(x) && KB_ITEMS[x.id]).map(x => ({ id: x.id, kg: Math.max(0, Number(x.kg) || 0), done: Math.max(0, Math.round(Number(x.done) || 0)), total: Math.max(0, Math.round(Number(x.total) || 0)), up: !!x.up })),
+    }));
+    return o;
+  }
   function migrate(raw) {
     const s = merge(clone(DEFAULTS), {});
     if (!isObj(raw)) return s;
@@ -1540,7 +1647,7 @@
       }
     }
     if (s.tab === 'settings') s.tab = 'more';
-    if (!['today', 'plan', 'bar', 'iso', 'progress', 'more'].includes(s.tab) || (s.tab === 'iso' && !s.iso.on)) s.tab = 'today';
+    if (!['today', 'plan', 'bar', 'iso', 'kb', 'progress', 'more'].includes(s.tab) || (s.tab === 'iso' && !s.iso.on)) s.tab = 'today';
     if (!['A', 'B', 'C'].includes(s.workout)) s.workout = 'A';
     s.week = clamp(Number(s.week) || 1, 1, TOTAL_WEEKS);
     s.cycle = Number(s.cycle) || 1;
@@ -1563,6 +1670,8 @@
     if (typeof raw.rirOn === 'boolean') s.rirOn = raw.rirOn;
     // v10.19: тема. У старых версий нет — «Авто», как на телефоне.
     s.theme = THEMES.includes(raw.theme) ? raw.theme : 'auto';
+    // v10.20: «Гири 35+». У старых версий нет — пустая программа с тренировки A.
+    s.kb = kbMigrate(raw.kb);
     // v10.18: гриф и блины. У старых версий нет — гриф 20 кг и все блины без ограничений, как раньше.
     s.gear = clone(DEFAULTS.gear);
     if (isObj(raw.gear)) {
@@ -2233,6 +2342,7 @@
       const D = clone(DEFAULTS);
       ['timers', 'scheme', 'warm', 'stretchLevel', 'music', 'autoAssist', 'stallOn', 'rirOn', 'gear', 'selected', 'readiness'].forEach(k => { state[k] = D[k]; });
       ['on', 'sound', 'bells', 'marks', 'silent'].forEach(k => { state.iso[k] = D.iso[k]; });
+      if (!state.kb.session) state.kb.on = D.kb.on;
       toast(T('Настройки сброшены'));
     }
     save(); render();
@@ -3248,6 +3358,103 @@
     else { clearInterval(isoTick); isoTick = null; }
   }
 
+
+  /* v10.20: «Гири 35+» */
+  const kbLvl = id => clamp(Math.round(num(state.kb.lvl[id])), 0, KB_ITEMS[id].steps.length - 1);
+  const kbStep = id => KB_ITEMS[id].steps[kbLvl(id)];
+  const kbRest = sec => fmt(sec).slice(3);
+  function kbPlan(id, st = kbStep(id)) {
+    const it = KB_ITEMS[id], ex = KB_EX[it.ex], mode = it.mode || 'reps';
+    if (mode === 'ladder') return T('{0} кг · лесенок: {1} по 1·2·…·{2} каждой рукой · отдых {3}', [kg(st.kg), st.sets, st.top, kbRest(st.rest)]);
+    if (mode === 'int') return T('{0} кг · раундов: {1} · {2} с работа / {3} с отдых', [kg(st.kg), st.sets, st.work, st.rest]) + (ex.sides ? ' · ' + T('руки по очереди') : '');
+    if (mode === 'rounds') return T('{0} кг · кругов: {1} · отдых {2}', [kg(st.kg), st.sets, kbRest(st.rest)]);
+    if (mode === 'emom') return T('{0} кг · каждую минуту, минут: {1} · руки по очереди', [kg(st.kg), st.sets]);
+    if (mode === 'time') return T('{0} кг · {1} × {2} с каждой рукой · отдых {3}', [kg(st.kg), st.sets, st.sec, kbRest(st.rest)]);
+    return ex.sides ? T('{0} кг · {1} × {2} каждой рукой · отдых {3}', [kg(st.kg), st.sets, st.reps, kbRest(st.rest)])
+      : T('{0} кг · {1} × {2} · отдых {3}', [kg(st.kg), st.sets, st.reps, kbRest(st.rest)]);
+  }
+  function kbSetLabel(id) {
+    const mode = KB_ITEMS[id].mode || 'reps';
+    return mode === 'int' ? T('Раунды') : mode === 'rounds' ? T('Круги') : mode === 'emom' ? T('Минуты') : mode === 'ladder' ? T('Лесенки') : T('Подходы');
+  }
+  function kbStart() {
+    const k = state.kb; if (k.session) return;
+    const day = KB_DAYS[k.day] ? k.day : 'A';
+    k.session = { day, at: Date.now(), sets: {} };
+    KB_DAYS[day].items.forEach(it => { k.session.sets[it.id] = Array(kbStep(it.id).sets).fill(false); });
+    save(); render(); toast(T('Тренировка с гирями: {0}', [KB_DAYS[day].name]));
+  }
+  function kbFinish() {
+    const k = state.kb, s = k.session; if (!s) return;
+    const items = [], ups = [];
+    KB_DAYS[s.day].items.forEach(it => {
+      const st = kbStep(it.id), a = s.sets[it.id] || [], done = a.filter(Boolean).length;
+      const row = { id: it.id, kg: st.kg, done, total: a.length, up: false };
+      if (a.length && done === a.length) {
+        const nx = kbLvl(it.id) + 1;
+        if (nx < it.steps.length) {
+          if (it.steps[nx].heavy) k.gate[it.id] = true;
+          else { k.lvl[it.id] = nx; row.up = true; ups.push(KB_EX[it.ex].name); }
+        }
+      }
+      items.push(row);
+    });
+    const any = items.some(r => r.done > 0);
+    if (any) k.logs.unshift({ at: Date.now(), day: s.day, min: Math.max(1, Math.round((Date.now() - s.at) / 60000)), items });
+    k.logs = k.logs.slice(0, 60);
+    k.session = null; stopRest();
+    if (any) { k.next = KB_ORDER[(KB_ORDER.indexOf(s.day) + 1) % KB_ORDER.length]; k.day = k.next; }
+    save(); render();
+    toast(!any ? T('Тренировка закрыта без записи') : ups.length ? T('Записано. В следующий раз тяжелее: {0}', [ups.join(', ')]) : T('Записано. Следующая: {0}', [KB_DAYS[k.next].name]));
+  }
+  function renderKb() {
+    const k = state.kb, s = k.session, day = s ? s.day : (KB_DAYS[k.day] ? k.day : 'A'), D = KB_DAYS[day];
+    const hurt = readinessFactor(state.readiness).hurt;
+    const srcList = list => list.length ? `<ul class="xs iso-src">${list.map(([lab, pmid, kind]) => `<li><a href="https://pubmed.ncbi.nlm.nih.gov/${pmid}/" target="_blank" rel="noopener">${esc(lab)}</a> · ${esc(ISO_KIND[kind] || '')}</li>`).join('')}</ul>` : '';
+    const dayChips = `<div class="chips iso-chips kb-days" role="group" aria-label="${T('Тренировка')}">${KB_ORDER.map(d => `<button class="chip" type="button" data-action="kb-day" data-id="${d}" aria-pressed="${d === day}" ${s && d !== day ? 'disabled' : ''}><span>${d} · ${esc(KB_DAYS[d].name)}</span><small>${d === k.next ? T('следующая') : esc(KB_DAYS[d].min)}</small></button>`).join('')}</div>`;
+    const items = D.items.map((it, n) => {
+      const ex = KB_EX[it.ex], st = kbStep(it.id), lv = kbLvl(it.id), nx = it.steps[lv + 1];
+      const sets = s ? (s.sets[it.id] || []) : [];
+      const setBtns = s ? `<div class="kb-sets" role="group" aria-label="${esc(kbSetLabel(it.id))}">${sets.map((v, i) => `<button type="button" class="chip kb-set" data-action="kb-set" data-id="${it.id}" data-i="${i}" aria-pressed="${v}" aria-label="${esc(kbSetLabel(it.id))} ${i + 1}">${v ? '✓' : i + 1}</button>`).join('')}</div>` : '';
+      const gate = k.gate[it.id] && nx && nx.heavy && !s ? `<div class="notice warn"><p class="small"><b>${T('Готов к 32 кг?')}</b> ${T('Все подходы с 16 кг сделаны. Переходи, только если техника уверенная: спина прямая, движение из таза, без боли. Иначе ещё раз с 16 кг.')}</p>
+          <div class="row wrap" style="margin-top:8px"><button class="btn primary" data-action="kb-gate-yes" data-id="${it.id}">${T('Перейти на 32 кг')}</button><button class="btn" data-action="kb-gate-no" data-id="${it.id}">${T('Пока на 16 кг')}</button></div></div>` : '';
+      const lvlBtns = s ? '' : `<div class="row wrap kb-lvl"><span class="xs muted grow">${T('Шаг {0} из {1}', [lv + 1, it.steps.length])}</span><button class="btn" data-action="kb-lvl" data-id="${it.id}" data-delta="-1" ${lv === 0 ? 'disabled' : ''}>${T('Легче')}</button><button class="btn" data-action="kb-lvl" data-id="${it.id}" data-delta="1" ${nx ? '' : 'disabled'}>${T('Тяжелее')}</button></div>`;
+      return `<article class="card kb-item" id="kb-${it.id}">
+        <div class="row between"><h3>${n + 1}. ${esc(ex.name)}</h3><span class="pill">${esc(ISO_LEVELS[ex.lvl])}</span></div>
+        <p class="kb-plan"><b>${esc(kbPlan(it.id))}</b></p>
+        <p class="small muted">${esc(ex.cue)}</p>
+        ${ex.area && hurt.includes(ex.area) ? `<div class="notice warn">${T('Беспокоит: {0} (по «Готовности») — возьми гирю легче или пропусти упражнение.', [PAIN_AREAS[ex.area].name.toLowerCase()])}</div>` : ''}
+        ${gate}${setBtns}${lvlBtns}
+        <details class="info"><summary>${T('Почему это работает')}</summary><p class="small">${esc(ex.ev)}</p>${srcList(ex.src)}</details>
+      </article>`;
+    }).join('');
+    const done = s ? Object.values(s.sets).reduce((a, v) => a + v.filter(Boolean).length, 0) : 0, total = s ? Object.values(s.sets).reduce((a, v) => a + v.length, 0) : 0;
+    const hist = k.logs.slice(0, 5);
+    $('panel-kb').innerHTML = `<article class="card"><div class="row between"><h2>${T('Гири 35+')}</h2><span class="pill">${T('дома')}</span></div>
+        <p class="small muted">${T('Отдельная программа, не вместо 5/3/1: сила и взрывная сила, немного выносливости. Три тренировки по кругу, гири 10, 16 и 32 кг.')}</p>
+        ${dayChips}</article>
+      <article class="card"><div class="row between"><h3>${day} · ${esc(D.name)}</h3><span class="pill">${esc(D.min)}</span></div>
+        <p class="small">${esc(D.focus)}</p>
+        <details class="info" ${s ? '' : 'open'}><summary>${T('Разминка · 5–7 мин')}</summary><ul class="small iso-how">${KB_WARM.map(w => `<li>${esc(w)}</li>`).join('')}</ul></details>
+        ${s ? `<p class="small muted">${T('Отмечено: {0} из {1}. После ✓ запускается отдых.', [done, total])}</p>` : `<button class="btn primary big block" data-action="kb-start">${T('Начать тренировку {0}', [day])}</button>`}
+      </article>
+      ${items}
+      ${s ? `<article class="card"><button class="btn primary big block" data-action="kb-finish">${T('Завершить')}</button><button class="btn block" data-action="kb-cancel" style="margin-top:8px">${T('Отменить без записи')}</button>
+        <p class="xs muted">${T('Все подходы упражнения ✓ → в следующий раз следующий шаг. На 32 кг трекер переходит только с твоего согласия.')}</p></article>` : ''}
+      <article class="card"><h3>${T('Для 35+: как тренироваться')}</h3>
+        <p class="small">${T('С возрастом взрывная сила падает раньше и быстрее, чем максимальная, поэтому здесь упор на быстрые движения: свинг, рывок, взятие. Каждый повтор — быстро и чисто, без работы до отказа.')}</p>
+        <details class="info"><summary>${T('Сколько раз в неделю')}</summary>
+          <p class="small">${T('2–3 тренировки в неделю, между ними хотя бы день. Если в ту же неделю есть 5/3/1, не ставь гири накануне тяжёлой становой или приседа.')}</p></details>
+        <details class="info"><summary>${T('Безопасность')}</summary>
+          <p class="small">${T('32 кг — только когда техника с 16 кг уверенная: спина прямая, движение из таза, гиря «всплывает», а не тянется руками. Боль в пояснице или плече — стоп и шаг назад.')}</p>
+          <p class="small">${T('Дыши ритмично, не задерживай дыхание надолго. При высоком давлении без лечения, болях в сердце или после травмы спины сначала посоветуйся с врачом.')}</p></details>
+        <details class="info"><summary>${T('Нет нужной гири')}</summary>
+          <p class="small">${T('Подойдёт гантель того же веса. Свинг и рывок с гантелью держи одной рукой за ручку или двумя руками за одну головку. Гиря 16 кг уже лёгкая, а 32 ещё тяжела — промежуточный шаг: свинг одной рукой с 16 кг или гантель 20–24 кг.')}</p></details>
+        ${srcList([['Reid 2012 · Exerc Sport Sci Rev', 22016147, 'rev']])}
+      </article>
+      ${hist.length ? `<article class="card"><h3>${T('История гирь')}</h3><div class="mini-list">${hist.map(l => `<div class="mini-row"><span>${fmtDate(l.at)} · ${l.day} · ${esc(KB_DAYS[l.day].name)}</span><span>${T('{0} мин', [l.min])}${l.items.some(x => x.up) ? ' · ↑' : ''}</span></div>`).join('')}</div></article>` : ''}`;
+  }
+
   function renderBar() {
     const id = state.bw.active, x = bwX(id), ex = BW_EX[id], s = state.bw.session;
     const techBtn = `<button class="btn icon tech-btn" data-action="tech" data-id="${id}" aria-label="${T('Техника: {0}', [esc(ex.name)])}">i</button>`;
@@ -3498,6 +3705,7 @@
           <p class="small"><b>${T('Турник.')}</b> ${T('Выбери подтягивания или брусья, впиши максимум — приложение построит программу. Во время тренировки впиши фактические повторы и отметь ✓; после «Завершить» откроется следующий день. В конце блока — тест, программа пересчитается.')}</p>
           <p class="small"><b>${T('С весом.')}</b> ${T('Программы «Сила» считают отягощение от веса тела и максимума. Последний подход — на максимум с 1 повтором в запасе: по нему вес на следующей тренировке растёт, остаётся или снижается.')}</p>
           <p class="small"><b>${T('Статика.')}</b> ${T('Удержания без движения: пристенный присед, планки, низ отжимания, мост, вис и другие, а также взрывные толчки в стену. Таймер считает секунды, звонит последние 5 с до цели и гонгом на цели. Удержал все подходы — цель +5 с.')}</p>
+          ${BAR_ONLY ? '' : `<p class="small"><b>${T('Гири 35+.')}</b> ${T('Отдельная домашняя программа с гирями 10, 16 и 32 кг, не вместо 5/3/1. Три тренировки по кругу: «Сила и взрыв», «Круговая» и «Смешанная», по 35–45 минут. Отмечай подходы ✓, после «Завершить» в следующий раз станет чуть тяжелее. На 32 кг трекер переводит только с твоего согласия.')}</p>`}
           <p class="small"><b>${T('Кнопка i.')}</b> ${T('Рядом с упражнением: анимация движения, главные подсказки по технике и частые ошибки.')} ${T('Есть и у вспомогательных упражнений.')}</p>
           <p class="small"><b>${T('Гири и смешанная неделя.')}</b> ${T('В программах «Сила» можно указать свои гири — вес округлится до того, что можно повесить на пояс. Смешанная неделя добавляет лёгкий день без веса на объём.')}</p>
           <p class="small"><b>${T('Графики и напоминания.')}</b> ${T('«Прогресс» показывает график максимума и 1ПМ с весом. Приложение напоминает о тесте и о резервной копии баннером на экране (это не push-уведомления телефона).')}</p>
@@ -3591,6 +3799,10 @@
         <p class="xs muted">${T('Сейчас TM: {0}. Поменять по одному можно во вкладке «План».', [Object.keys(EX).map(id => `${esc(EX[id].name)} ${kg(state.tm[id])}`).join(', ')])}</p>
       </article>
       ${gearCard()}
+      ${BAR_ONLY ? '' : `<article class="card" id="kb-settings"><h3>${T('Гири 35+')}</h3>
+        <label class="switch"><span>${T('Показывать вкладку «Гири»')}</span><input type="checkbox" data-action="kb-on" ${state.kb.on ? 'checked' : ''}></label>
+        <p class="xs muted">${T('Программа с гирями отдельная: её тренировки не меняют 5/3/1, турник и «Статику». Отдых после ✓ берёт таймер отдыха.')}</p>
+      </article>`}
       <article class="card" id="iso-settings"><h3>${T('Статика')}</h3>
         <label class="switch"><span>${T('Показывать вкладку «Статика»')}</span><input type="checkbox" data-action="iso-on" ${state.iso.on ? 'checked' : ''}></label>
         <label class="switch"><span>${T('Звук и вибрация')}</span><input type="checkbox" data-action="iso-sound" ${state.iso.sound ? 'checked' : ''}></label>
@@ -3668,6 +3880,8 @@
   function renderTabs() {
     if (state.tab === 'iso' && !state.iso.on) state.tab = BAR_ONLY ? 'bar' : 'today';
     const isoBtn = document.querySelector('.tabbar [data-tab="iso"]'); if (isoBtn) isoBtn.hidden = !state.iso.on;
+    if (state.tab === 'kb' && (!state.kb.on || BAR_ONLY)) state.tab = BAR_ONLY ? 'bar' : 'today';
+    const kbBtn = document.querySelector('.tabbar [data-tab="kb"]'); if (kbBtn) kbBtn.hidden = !state.kb.on;
     const tabs = document.querySelector('.tabbar .inner'); if (tabs) tabs.classList.toggle('six', tabs.querySelectorAll('.tab:not([hidden])').length > 5);
     document.querySelectorAll('[data-panel]').forEach(p => { p.hidden = p.dataset.panel !== state.tab; });
     document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-current', b.dataset.tab === state.tab && (!b.dataset.bw || b.dataset.bw === state.bw.active) ? 'page' : 'false'));
@@ -3976,6 +4190,7 @@
     if (state.tab === 'progress') renderProgress();
     if (state.tab === 'bar') renderBar();
     if (state.tab === 'iso') renderIso();
+    if (state.tab === 'kb') renderKb();
     if (state.tab === 'more') renderMore();
     renderSession();
     if (state.rest && !restTick) drawRest(); else if (!state.rest && $('rest-bar')) $('rest-bar').hidden = true;
@@ -4163,6 +4378,29 @@
         }
         state.logs = state.logs.filter(l => l.id !== id); break;
       }
+      // --- Гири 35+ ---
+      case 'kb-day': if (!KB_DAYS[id]) return; if (state.kb.session && state.kb.session.day !== id) { toast(T('Сначала заверши тренировку с гирями')); return; } state.kb.day = id; break;
+      case 'kb-start': return kbStart();
+      case 'kb-finish': return kbFinish();
+      case 'kb-cancel': {
+        if (!state.kb.session || !confirm(T('Отменить тренировку с гирями? Отметки не сохранятся.'))) return;
+        state.kb.session = null; stopRest(); save(); render(); toast(T('Тренировка отменена')); return;
+      }
+      case 'kb-set': {
+        const s = state.kb.session, i = Number(el.dataset.i); if (!s || !s.sets[id] || !(i >= 0 && i < s.sets[id].length)) return;
+        s.sets[id][i] = !s.sets[id][i];
+        if (s.sets[id][i]) { const it = KB_ITEMS[id], st = kbStep(id); if ((it.mode || 'reps') !== 'emom' && st.rest) startRest(st.rest, `${KB_EX[it.ex].name} · ${i + 1}`); }
+        else stopRest();
+        break;
+      }
+      case 'kb-lvl': {
+        if (!KB_ITEMS[id] || state.kb.session) return;
+        const it = KB_ITEMS[id], nx = clamp(kbLvl(id) + d, 0, it.steps.length - 1);
+        if (d > 0 && it.steps[nx].heavy && !confirm(T('Следующий шаг — 32 кг. Переходи, только если техника с 16 кг уверенная и нет боли. Перейти?'))) return;
+        state.kb.lvl[id] = nx; delete state.kb.gate[id]; break;
+      }
+      case 'kb-gate-yes': if (!KB_ITEMS[id]) return; state.kb.lvl[id] = Math.min(kbLvl(id) + 1, KB_ITEMS[id].steps.length - 1); delete state.kb.gate[id]; toast(T('Следующая тренировка — 32 кг')); break;
+      case 'kb-gate-no': if (!KB_ITEMS[id]) return; delete state.kb.gate[id]; toast(T('Остаёмся на 16 кг')); break;
       // --- Турник ---
       case 'bw-ex': state.bw.active = id; state.ui.bwTest = false; break;
       case 'iso-ex': if (!ISO_EX[id]) return; if (state.iso.session && state.iso.session.ex !== id) { toast(T('Сначала заверши текущее упражнение')); return; } state.iso.active = id; break;
@@ -4303,6 +4541,10 @@
       if (k === 'on' && !el.checked && state.iso.session) { el.checked = true; toast(T('Сначала заверши упражнение в «Статике»')); return; }
       state.iso[k] = el.checked; if (k === 'sound' && !el.checked) isoHush();
       save(); render(); return;
+    }
+    if (el.dataset.action === 'kb-on') {
+      if (!el.checked && state.kb.session) { el.checked = true; toast(T('Сначала заверши тренировку с гирями')); return; }
+      state.kb.on = el.checked; save(); render(); return;
     }
     if (el.dataset.action === 'stall-on') { state.stallOn = el.checked; save(); render(); toast(el.checked ? T('Подсказка о недоборе включена') : T('Подсказка о недоборе выключена')); return; }
     if (el.dataset.action === 'auto-assist') { state.autoAssist = el.checked; save(); render(); toast(el.checked ? T('Авто-перерасчёт включён') : T('Авто-перерасчёт выключен')); return; }
@@ -4490,7 +4732,7 @@
   });
 
   // Для автотестов
-window.__tracker = { est1rm, tmFrom1rm, setupOut, undoInfo, ytParse, get mp() { return mp; }, mpPlay, mpMin, mpResume, mpClose, mpWake, mpErr, get wakeLock() { return wakeLock; }, MUS_LOAD, MUS_NAMES, MUS_LEVELS, musFor, musSvg, musBlock, get state() { return state; }, get flow() { return flow; }, workoutSummary, warmList, stretchList, WARM_MOVES, STRETCHES, STRETCH_LEVELS, openFlow, closeFlow, flowTick, plannedSets, SCHEMES, PAIN_AREAS, readinessFactor, blockProgression, T, MISS, I18N_KEYS, LANGS, wEvaluate, wPlan, wWarmup, epley, floorStep, eqLoads, fitDown, stepUp, stepDown, eqCombo, setMixed, bwTestDue, backupDue, renderReminders, techFor, figFor, renderBwProgress, BW_W, BW_PROGRAMS, TECH, FIG, figSvg, openTech, closeTech, wSwitchHint, wCurLoad, bwDays, bwFinish, bwStart, applyLang, weekComplete: (w) => weekComplete(state, state.cycle, w), cycleStats: () => cycleStats(state), bwPlan, ladderTop, ladderBase, armstrongT, evaluateAssist, assistPlan, assistTarget, ASSISTS, AUTO, fivePlan, FIVE_DAYS, startRest, stopRest, extendRest, ISO_EX, ISO_LEVELS, isoPlan, isoPulsePlan, isoPulseDone, isoPush, isoBegin, isoStop, isoRecord, isoFinish, isoHolds, isoT, isoClampT, renderIso, get isoBus() { return isoBus; }, trackTm, e1rmPoints, e1rmTrend, liftChart, liftTrendText, save, evaluateStall, stallOpen, stallNewTm, stallCard, stallApply, finishSession, bodyDue, bodyDelta, bodySave, localDay, lastRir, sessionSets, platesFit, barKg, gearCard };
+window.__tracker = { KB_DAYS, KB_ITEMS, KB_EX, kbPlan, est1rm, tmFrom1rm, setupOut, undoInfo, ytParse, get mp() { return mp; }, mpPlay, mpMin, mpResume, mpClose, mpWake, mpErr, get wakeLock() { return wakeLock; }, MUS_LOAD, MUS_NAMES, MUS_LEVELS, musFor, musSvg, musBlock, get state() { return state; }, get flow() { return flow; }, workoutSummary, warmList, stretchList, WARM_MOVES, STRETCHES, STRETCH_LEVELS, openFlow, closeFlow, flowTick, plannedSets, SCHEMES, PAIN_AREAS, readinessFactor, blockProgression, T, MISS, I18N_KEYS, LANGS, wEvaluate, wPlan, wWarmup, epley, floorStep, eqLoads, fitDown, stepUp, stepDown, eqCombo, setMixed, bwTestDue, backupDue, renderReminders, techFor, figFor, renderBwProgress, BW_W, BW_PROGRAMS, TECH, FIG, figSvg, openTech, closeTech, wSwitchHint, wCurLoad, bwDays, bwFinish, bwStart, applyLang, weekComplete: (w) => weekComplete(state, state.cycle, w), cycleStats: () => cycleStats(state), bwPlan, ladderTop, ladderBase, armstrongT, evaluateAssist, assistPlan, assistTarget, ASSISTS, AUTO, fivePlan, FIVE_DAYS, startRest, stopRest, extendRest, ISO_EX, ISO_LEVELS, isoPlan, isoPulsePlan, isoPulseDone, isoPush, isoBegin, isoStop, isoRecord, isoFinish, isoHolds, isoT, isoClampT, renderIso, get isoBus() { return isoBus; }, trackTm, e1rmPoints, e1rmTrend, liftChart, liftTrendText, save, evaluateStall, stallOpen, stallNewTm, stallCard, stallApply, finishSession, bodyDue, bodyDelta, bodySave, localDay, lastRir, sessionSets, platesFit, barKg, gearCard };
 })();
 </script>
 </body>
