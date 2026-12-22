@@ -217,7 +217,7 @@ if (vge('10.1')) {
   click(w, d.querySelector('[data-action="lang"][data-lang="ru"]'));
   ok(/color-scheme:\s*light;/.test(html) && !/prefers-color-scheme: dark\)\s*\{\s*:root/.test(html), 'тема всегда светлая');
   // v10.12: шестая вкладка «Статика»
-  const nTabs = vge('10.12') ? 6 : 5;
+  const nTabs = vge('10.20') ? 7 : vge('10.12') ? 6 : 5;
   ok($$(d, '.tabbar [data-tab]').length === nTabs, nTabs + ' вкладок: ' + $$(d, '.tabbar [data-tab]').map(b => b.textContent.trim()).join(', '));
   ok(d.querySelector('.tabbar [data-tab="bar"] span').textContent === 'Турник', 'вкладка «Турник»');
   ok(d.querySelector('#title .wk-big').textContent === '1', 'крупный номер недели');
