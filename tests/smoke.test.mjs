@@ -497,7 +497,7 @@ console.log('12. v10.5: украинский и глобус');
   ok(menu.hidden, 'Escape закрывает список');
   click(w, btn); c('[data-action="lang"][data-lang="uk"]');
   ok(tr.state.lang === 'uk' && d.documentElement.lang === 'uk' && d.documentElement.dir === 'ltr' && menu.hidden, 'выбор украинского: язык uk, слева направо, список закрылся');
-  ok(d.getElementById('lang-code').textContent === 'UK', 'на глобусе код текущего языка');
+  ok(d.getElementById('lang-code').textContent === (vge('10.22') ? 'UA' : 'UK'), 'на кнопке языка код текущего языка');
   ok(d.querySelector('#lang-menu [data-lang="uk"]').getAttribute('aria-pressed') === 'true', 'украинский отмечен в списке');
   for (const tab of $$(d, '.tabbar [data-tab]')) {
     click(w, tab);
@@ -1702,6 +1702,32 @@ if (vge('10.21')) {
   ok(!!b.d.querySelector('#drawer .disclaimer-full') && !b.d.querySelector('#drawer .about-card') && /Турник и брусья/.test(b.d.querySelector('#drawer .about-app').textContent), '«Турник»: в меню оговорка и имя приложения, без 5/3/1');
   ok(b.errors.length === 0, '«Турник» v10.21: нет ошибок JS: ' + b.errors.join(' | '));
   b.w.close();
+}
+
+if (vge('10.22')) {
+  console.log('v10.22. Флаги у языков');
+  const FL = { ru: ['🇷🇺', 'RU'], uk: ['🇺🇦', 'UA'], en: ['🇬🇧', 'EN'], he: ['🇮🇱', 'HE'], ar: ['🇸🇦', 'AR'] };
+  const st0 = { version: 9, setupDone: true, scheme: '531', week: 1, cycle: 1, workout: 'A', tm: { squat: 110, bench: 80, deadlift: 140, press: 50 }, logs: [], tab: 'today', disclaimerAt: 1, nameAsked: true, body: { remind: false }, lang: 'ru' };
+  const { w, d, errors } = boot('', { 'silovoy-kontur-v5': JSON.stringify(st0) });
+  const btn = d.getElementById('lang-btn');
+  ok(!btn.querySelector('svg.globe') && d.getElementById('lang-flag').textContent === '🇷🇺' && d.getElementById('lang-code').textContent === 'RU', 'кнопка языка: флаг 🇷🇺 и RU вместо глобуса');
+  for (const [k, [f, code]] of Object.entries(FL)) {
+    const it = d.querySelector(`#lang-menu [data-lang="${k}"]`);
+    ok(it.querySelector('.flag').textContent === f && it.querySelector('b').textContent === code, `в списке ${k}: флаг ${f} и ${code}`);
+    click(w, btn); click(w, it);
+    ok(d.getElementById('lang-flag').textContent === f && d.getElementById('lang-code').textContent === code, `${k}: на кнопке ${f} ${code}`);
+  }
+  click(w, btn); click(w, d.querySelector('#lang-menu [data-lang="ru"]'));
+  click(w, d.getElementById('settings-btn'));
+  ok(Object.entries(FL).every(([k, [f, code]]) => { const it = d.querySelector(`#lang-settings [data-lang="${k}"]`); return it && it.querySelector('.flag').textContent === f && it.querySelector('b').textContent === code; }), '«Настройки» → «Язык»: у каждого языка флаг и код');
+  ok(d.getElementById('lang-flag').getAttribute('aria-hidden') === 'true' && /Language/.test(btn.getAttribute('aria-label')), 'флаг скрыт от экранного диктора, у кнопки прежняя подпись');
+  ok(errors.length === 0, 'v10.22: нет ошибок JS: ' + errors.join(' | '));
+  w.close();
+  const ih = readFileSync(join(root, 'install.html'), 'utf8');
+  const idom = new JSDOM(ih, { url: 'https://example.test/liftup-bellydown/install.html?lang=he', runScripts: 'dangerously', beforeParse(w) { w.history.replaceState = () => {}; } });
+  const idoc = idom.window.document;
+  ok(idoc.getElementById('lang-flag').textContent === '🇮🇱' && idoc.getElementById('lang-code').textContent === 'HE' && idoc.querySelectorAll('#lang-menu .flag').length === 5, 'страница установки: флаг на кнопке и у всех языков');
+  idom.window.close();
 }
 
 console.log(`\n${passes} проверок прошло, ${failures} не прошло`);
