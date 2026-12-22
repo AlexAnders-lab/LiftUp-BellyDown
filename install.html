@@ -28,6 +28,7 @@
       background:radial-gradient(circle at 30% 25%,#6f93ec 0%,#3a63c9 45%,#1f4fb8 100%); box-shadow:0 3px 0 #143479,0 6px 12px rgba(20,52,121,.28),inset 0 1px 0 rgba(255,255,255,.35); }
     .globe-btn:active, .globe-btn[aria-expanded="true"] { transform:translateY(2px); box-shadow:0 1px 0 #143479,0 2px 6px rgba(20,52,121,.25),inset 0 1px 0 rgba(255,255,255,.3); }
     .globe-btn .globe { width:24px; height:24px; fill:rgba(255,255,255,.16); stroke:#fff; stroke-width:1.5; }
+    .flag { font-size:1.3rem; line-height:1; font-family:'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif; letter-spacing:0; }
     .globe-btn:focus-visible { outline:3px solid #f2b705; outline-offset:2px; }
     .lang-menu { position:absolute; top:calc(100% + 8px); inset-inline-end:0; z-index:20; min-width:196px; padding:6px; border-radius:16px; background:var(--surface); border:1px solid var(--line); box-shadow:0 12px 28px rgba(0,0,0,.18); display:grid; gap:2px; }
     .lang-menu[hidden] { display:none; }
@@ -57,13 +58,13 @@
   <div class="top">
     <div class="brand"><img id="icon" src="icon-192.svg" alt=""><span id="name"></span></div>
     <div class="lang-pick" id="lang-pick">
-      <button type="button" class="globe-btn" id="lang-btn" aria-haspopup="true" aria-expanded="false" aria-controls="lang-menu" aria-label="Language · Мова · Язык · שפה · اللغة"><svg class="globe" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2"/><ellipse cx="12" cy="12" rx="4.2" ry="9.2"/><path d="M3 12h18M4.6 7.2h14.8M4.6 16.8h14.8"/></svg><span id="lang-code">RU</span></button>
+      <button type="button" class="globe-btn" id="lang-btn" aria-haspopup="true" aria-expanded="false" aria-controls="lang-menu" aria-label="Language · Мова · Язык · שפה · اللغة"><span class="flag" id="lang-flag" aria-hidden="true">🇷🇺</span><span id="lang-code">RU</span></button>
       <div class="lang-menu" id="lang-menu" role="group" aria-label="Language · Мова · Язык · שפה · اللغة" hidden>
-        <button type="button" data-lang="ru" lang="ru"><b>RU</b><span>Русский</span></button>
-        <button type="button" data-lang="uk" lang="uk"><b>UK</b><span>Українська</span></button>
-        <button type="button" data-lang="en" lang="en"><b>EN</b><span>English</span></button>
-        <button type="button" data-lang="he" lang="he" dir="rtl"><b>HE</b><span>עברית</span></button>
-        <button type="button" data-lang="ar" lang="ar" dir="rtl"><b>AR</b><span>العربية</span></button>
+        <button type="button" data-lang="ru" lang="ru"><span class="flag" aria-hidden="true">🇷🇺</span><b>RU</b><span>Русский</span></button>
+        <button type="button" data-lang="uk" lang="uk"><span class="flag" aria-hidden="true">🇺🇦</span><b>UA</b><span>Українська</span></button>
+        <button type="button" data-lang="en" lang="en"><span class="flag" aria-hidden="true">🇬🇧</span><b>EN</b><span>English</span></button>
+        <button type="button" data-lang="he" lang="he" dir="rtl"><span class="flag" aria-hidden="true">🇮🇱</span><b>HE</b><span>עברית</span></button>
+        <button type="button" data-lang="ar" lang="ar" dir="rtl"><span class="flag" aria-hidden="true">🇸🇦</span><b>AR</b><span>العربية</span></button>
       </div>
     </div>
   </div>
@@ -110,8 +111,8 @@
       andH: 'Установка на Android',
       and: ['Открой эту страницу в <b>Chrome</b>.', 'Нажми «Открыть приложение».', 'Нажми меню <kbd>⋮</kbd> → «Установить приложение» (или «Добавить на главный экран»).', 'Подтверди — на экране появится иконка.'],
       useH: 'Как пользоваться',
-      use: ['Язык меняется кнопкой с глобусом вверху.', '<b>Штанга 5/3/1:</b> на вкладке «Сегодня» отметь самочувствие, нажми «Начать тренировку», отмечай подходы ✓ и нажми «Завершить». Вес считается от тренировочного максимума.', '<b>Турник и брусья:</b> впиши свой максимум повторов — программа построится сама. В конце блока — тест, и программа пересчитается.', '<b>Кнопка i</b> рядом с упражнением — анимация движения и главное по технике.', 'Перед сменой телефона: «Настройки» ⚙ → «Экспорт резервной копии».'],
-      barUse: ['Язык меняется кнопкой с глобусом вверху.', 'Выбери подтягивания или брусья и впиши свой максимум повторов — программа построится сама.', 'Во время тренировки вписывай сделанные повторы и отмечай ✓. В конце блока — тест, и программа пересчитается.', '<b>Кнопка i</b> рядом с упражнением — анимация движения и главное по технике.', 'Перед сменой телефона: «Настройки» ⚙ → «Экспорт резервной копии».'],
+      use: ['Язык меняется кнопкой с флагом вверху.', '<b>Штанга 5/3/1:</b> на вкладке «Сегодня» отметь самочувствие, нажми «Начать тренировку», отмечай подходы ✓ и нажми «Завершить». Вес считается от тренировочного максимума.', '<b>Турник и брусья:</b> впиши свой максимум повторов — программа построится сама. В конце блока — тест, и программа пересчитается.', '<b>Кнопка i</b> рядом с упражнением — анимация движения и главное по технике.', 'Перед сменой телефона: «Настройки» ⚙ → «Экспорт резервной копии».'],
+      barUse: ['Язык меняется кнопкой с флагом вверху.', 'Выбери подтягивания или брусья и впиши свой максимум повторов — программа построится сама.', 'Во время тренировки вписывай сделанные повторы и отмечай ✓. В конце блока — тест, и программа пересчитается.', '<b>Кнопка i</b> рядом с упражнением — анимация движения и главное по технике.', 'Перед сменой телефона: «Настройки» ⚙ → «Экспорт резервной копии».'],
       upd: 'Обновления приходят сами: открой приложение с интернетом, закрой и открой снова.',
       safe: 'Это не медицинская рекомендация. Если есть боль или ограничения по здоровью — посоветуйся с врачом или физиотерапевтом.'
     },
@@ -127,8 +128,8 @@
       andH: 'Встановлення на Android',
       and: ['Відкрий цю сторінку в <b>Chrome</b>.', 'Натисни «Відкрити застосунок».', 'Натисни меню <kbd>⋮</kbd> → «Встановити застосунок» (або «Додати на головний екран»).', 'Підтверди — на екрані з’явиться іконка.'],
       useH: 'Як користуватися',
-      use: ['Мова змінюється кнопкою з глобусом угорі.', '<b>Штанга 5/3/1:</b> на вкладці «Сьогодні» познач самопочуття, натисни «Почати тренування», позначай підходи ✓ і натисни «Завершити». Вага рахується від тренувального максимуму.', '<b>Турнік і бруси:</b> впиши свій максимум повторень — програма побудується сама. Наприкінці блоку — тест, і програма перерахується.', '<b>Кнопка i</b> поруч із вправою — анімація руху й головне щодо техніки.', 'Перед зміною телефона: «Налаштування» ⚙ → «Експорт резервної копії».'],
-      barUse: ['Мова змінюється кнопкою з глобусом угорі.', 'Вибери підтягування або бруси й впиши свій максимум повторень — програма побудується сама.', 'Під час тренування вписуй зроблені повторення й позначай ✓. Наприкінці блоку — тест, і програма перерахується.', '<b>Кнопка i</b> поруч із вправою — анімація руху й головне щодо техніки.', 'Перед зміною телефона: «Налаштування» ⚙ → «Експорт резервної копії».'],
+      use: ['Мова змінюється кнопкою з прапорцем угорі.', '<b>Штанга 5/3/1:</b> на вкладці «Сьогодні» познач самопочуття, натисни «Почати тренування», позначай підходи ✓ і натисни «Завершити». Вага рахується від тренувального максимуму.', '<b>Турнік і бруси:</b> впиши свій максимум повторень — програма побудується сама. Наприкінці блоку — тест, і програма перерахується.', '<b>Кнопка i</b> поруч із вправою — анімація руху й головне щодо техніки.', 'Перед зміною телефона: «Налаштування» ⚙ → «Експорт резервної копії».'],
+      barUse: ['Мова змінюється кнопкою з прапорцем угорі.', 'Вибери підтягування або бруси й впиши свій максимум повторень — програма побудується сама.', 'Під час тренування вписуй зроблені повторення й позначай ✓. Наприкінці блоку — тест, і програма перерахується.', '<b>Кнопка i</b> поруч із вправою — анімація руху й головне щодо техніки.', 'Перед зміною телефона: «Налаштування» ⚙ → «Експорт резервної копії».'],
       upd: 'Оновлення приходять самі: відкрий застосунок з інтернетом, закрий і відкрий знову.',
       safe: 'Це не медична рекомендація. Якщо є біль або обмеження щодо здоров’я — порадься з лікарем або фізіотерапевтом.'
     },
@@ -144,8 +145,8 @@
       andH: 'Install on Android',
       and: ['Open this page in <b>Chrome</b>.', 'Tap “Open the app”.', 'Tap the menu <kbd>⋮</kbd> → “Install app” (or “Add to Home screen”).', 'Confirm — the icon appears on your home screen.'],
       useH: 'How to use',
-      use: ['Switch the language with the globe button at the top.', '<b>Barbell 5/3/1:</b> on the “Today” tab set how you feel, tap “Start session”, mark sets ✓ and tap “Finish”. Weights are based on your training max.', '<b>Pull-ups & dips:</b> enter your max reps — the program builds itself. At the end of a block there is a test and the program is recalculated.', '<b>The i button</b> next to an exercise shows a movement animation and key technique tips.', 'Before changing phones: “Settings” ⚙ → “Export backup”.'],
-      barUse: ['Switch the language with the globe button at the top.', 'Choose pull-ups or dips and enter your max reps — the program builds itself.', 'During a session enter your actual reps and mark ✓. At the end of a block there is a test and the program is recalculated.', '<b>The i button</b> next to an exercise shows a movement animation and key technique tips.', 'Before changing phones: “Settings” ⚙ → “Export backup”.'],
+      use: ['Switch the language with the flag button at the top.', '<b>Barbell 5/3/1:</b> on the “Today” tab set how you feel, tap “Start session”, mark sets ✓ and tap “Finish”. Weights are based on your training max.', '<b>Pull-ups & dips:</b> enter your max reps — the program builds itself. At the end of a block there is a test and the program is recalculated.', '<b>The i button</b> next to an exercise shows a movement animation and key technique tips.', 'Before changing phones: “Settings” ⚙ → “Export backup”.'],
+      barUse: ['Switch the language with the flag button at the top.', 'Choose pull-ups or dips and enter your max reps — the program builds itself.', 'During a session enter your actual reps and mark ✓. At the end of a block there is a test and the program is recalculated.', '<b>The i button</b> next to an exercise shows a movement animation and key technique tips.', 'Before changing phones: “Settings” ⚙ → “Export backup”.'],
       upd: 'Updates arrive on their own: open the app while online, close it and open it again.',
       safe: 'This is not medical advice. If you have pain or health limitations, talk to a doctor or physiotherapist.'
     },
@@ -161,8 +162,8 @@
       andH: 'התקנה באנדרואיד',
       and: ['פתח את הדף הזה ב־<b>Chrome</b>.', 'הקש „פתח את האפליקציה”.', 'הקש על התפריט <kbd>⋮</kbd> ← „התקנת אפליקציה” (או „הוספה למסך הבית”).', 'אשר — האייקון יופיע במסך הבית.'],
       useH: 'איך משתמשים',
-      use: ['מחליפים שפה בכפתור הגלובוס למעלה.', '<b>מוט 5/3/1:</b> בלשונית „היום” סמן איך אתה מרגיש, הקש „התחל אימון”, סמן סטים ✓ והקש „סיים”. המשקלים מחושבים לפי מקסימום האימון.', '<b>מתח ומקבילים:</b> רשום את מספר החזרות המרבי — התוכנית נבנית לבד. בסוף הבלוק יש מבחן, והתוכנית מחושבת מחדש.', '<b>כפתור i</b> ליד התרגיל — אנימציה של התנועה ודגשי טכניקה.', 'לפני החלפת טלפון: „הגדרות” ⚙ ← „ייצוא גיבוי”.'],
-      barUse: ['מחליפים שפה בכפתור הגלובוס למעלה.', 'בחר מתח או מקבילים ורשום את מספר החזרות המרבי — התוכנית נבנית לבד.', 'באימון רשום את החזרות בפועל וסמן ✓. בסוף הבלוק יש מבחן, והתוכנית מחושבת מחדש.', '<b>כפתור i</b> ליד התרגיל — אנימציה של התנועה ודגשי טכניקה.', 'לפני החלפת טלפון: „הגדרות” ⚙ ← „ייצוא גיבוי”.'],
+      use: ['מחליפים שפה בכפתור הדגל למעלה.', '<b>מוט 5/3/1:</b> בלשונית „היום” סמן איך אתה מרגיש, הקש „התחל אימון”, סמן סטים ✓ והקש „סיים”. המשקלים מחושבים לפי מקסימום האימון.', '<b>מתח ומקבילים:</b> רשום את מספר החזרות המרבי — התוכנית נבנית לבד. בסוף הבלוק יש מבחן, והתוכנית מחושבת מחדש.', '<b>כפתור i</b> ליד התרגיל — אנימציה של התנועה ודגשי טכניקה.', 'לפני החלפת טלפון: „הגדרות” ⚙ ← „ייצוא גיבוי”.'],
+      barUse: ['מחליפים שפה בכפתור הדגל למעלה.', 'בחר מתח או מקבילים ורשום את מספר החזרות המרבי — התוכנית נבנית לבד.', 'באימון רשום את החזרות בפועל וסמן ✓. בסוף הבלוק יש מבחן, והתוכנית מחושבת מחדש.', '<b>כפתור i</b> ליד התרגיל — אנימציה של התנועה ודגשי טכניקה.', 'לפני החלפת טלפון: „הגדרות” ⚙ ← „ייצוא גיבוי”.'],
       upd: 'העדכונים מגיעים לבד: פתח את האפליקציה כשיש אינטרנט, סגור ופתח שוב.',
       safe: 'זו לא המלצה רפואית. אם יש כאב או מגבלה רפואית — התייעץ עם רופא או פיזיותרפיסט.'
     },
@@ -178,8 +179,8 @@
       andH: 'التثبيت على Android',
       and: ['افتح هذه الصفحة في <b>Chrome</b>.', 'اضغط «افتح التطبيق».', 'اضغط القائمة <kbd>⋮</kbd> ← «تثبيت التطبيق» (أو «إضافة إلى الشاشة الرئيسية»).', 'أكّد — ستظهر الأيقونة على الشاشة الرئيسية.'],
       useH: 'طريقة الاستخدام',
-      use: ['غيّر اللغة بزر الكرة الأرضية في الأعلى.', '<b>البار 5/3/1:</b> في تبويب «اليوم» حدّد حالتك، اضغط «ابدأ الحصة»، علّم المجموعات ✓ واضغط «إنهاء». تُحسب الأوزان من الحد الأقصى التدريبي.', '<b>العقلة والمتوازي:</b> أدخل أقصى عدد تكرارات — يُبنى البرنامج تلقائيًا. في نهاية الكتلة اختبار ويُعاد حساب البرنامج.', '<b>زر i</b> بجانب التمرين — رسم متحرك للحركة وأهم نصائح التقنية.', 'قبل تغيير الهاتف: «الإعدادات» ⚙ ← «تصدير نسخة احتياطية».'],
-      barUse: ['غيّر اللغة بزر الكرة الأرضية في الأعلى.', 'اختر العقلة أو المتوازي وأدخل أقصى عدد تكرارات — يُبنى البرنامج تلقائيًا.', 'أثناء الحصة أدخل تكراراتك الفعلية وعلّم ✓. في نهاية الكتلة اختبار ويُعاد حساب البرنامج.', '<b>زر i</b> بجانب التمرين — رسم متحرك للحركة وأهم نصائح التقنية.', 'قبل تغيير الهاتف: «الإعدادات» ⚙ ← «تصدير نسخة احتياطية».'],
+      use: ['غيّر اللغة بزر العلم في الأعلى.', '<b>البار 5/3/1:</b> في تبويب «اليوم» حدّد حالتك، اضغط «ابدأ الحصة»، علّم المجموعات ✓ واضغط «إنهاء». تُحسب الأوزان من الحد الأقصى التدريبي.', '<b>العقلة والمتوازي:</b> أدخل أقصى عدد تكرارات — يُبنى البرنامج تلقائيًا. في نهاية الكتلة اختبار ويُعاد حساب البرنامج.', '<b>زر i</b> بجانب التمرين — رسم متحرك للحركة وأهم نصائح التقنية.', 'قبل تغيير الهاتف: «الإعدادات» ⚙ ← «تصدير نسخة احتياطية».'],
+      barUse: ['غيّر اللغة بزر العلم في الأعلى.', 'اختر العقلة أو المتوازي وأدخل أقصى عدد تكرارات — يُبنى البرنامج تلقائيًا.', 'أثناء الحصة أدخل تكراراتك الفعلية وعلّم ✓. في نهاية الكتلة اختبار ويُعاد حساب البرنامج.', '<b>زر i</b> بجانب التمرين — رسم متحرك للحركة وأهم نصائح التقنية.', 'قبل تغيير الهاتف: «الإعدادات» ⚙ ← «تصدير نسخة احتياطية».'],
       upd: 'تصل التحديثات تلقائيًا: افتح التطبيق مع الإنترنت، أغلقه وافتحه مجددًا.',
       safe: 'هذه ليست نصيحة طبية. إذا كان لديك ألم أو قيود صحية فاستشر طبيبًا أو أخصائي علاج طبيعي.'
     }
@@ -196,7 +197,8 @@
     $('name').textContent = name;
     $('icon').src = BAR ? 'icon-bar.svg' : 'icon-192.svg';
     document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
-    $('lang-code').textContent = lang.toUpperCase();
+    const FL = { ru: ['🇷🇺', 'RU'], uk: ['🇺🇦', 'UA'], en: ['🇬🇧', 'EN'], he: ['🇮🇱', 'HE'], ar: ['🇸🇦', 'AR'] }[lang] || ['', lang.toUpperCase()];
+    $('lang-flag').textContent = FL[0]; $('lang-code').textContent = FL[1];
     $('content').innerHTML = `
       <h1>${t.h1}</h1>
       <p class="lead">${BAR ? t.barLead : t.lead}</p>
