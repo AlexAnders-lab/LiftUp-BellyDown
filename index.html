@@ -700,7 +700,7 @@
     }
     /* =====================================================================
        v10.19: тёмная тема «Графит». Включается атрибутом data-theme="dark" на <html>:
-       сама по теме телефона (Авто) или вручную в «Ещё» → «Оформление».
+       сама по теме телефона (Авто) или вручную в «Настройках» → «Оформление».
        Акцент тот же — синий блин 20 кг, чуть светлее для тёмного фона.
        ===================================================================== */
     :root[data-theme="dark"] {
@@ -771,15 +771,47 @@
     .kb-sets .chip { display: inline-flex; align-items: center; min-width: 48px; min-height: 48px; padding: 0 10px; justify-content: center; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
     .kb-lvl { gap: 8px; } .kb-lvl .btn { min-height: 40px; padding: 0 12px; font-size: .875rem; }
     .kb-item .notice p + .row { margin-top: 8px; }
-    /* Переключатель темы в «Ещё» */
+    /* v10.21: шапка — ☰ в начале, ⚙ в конце; боковое меню; экран «Настройки» */
+    .top > .kicker { margin-top: 10px; }
+    .icon-btn svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .icon-btn[aria-current="page"], .icon-btn[aria-expanded="true"] { color: #fff; background: var(--blue); border-color: var(--blue); }
+    .drawer-wrap { position: fixed; inset: 0; z-index: 58; background: #0008; display: flex; justify-content: flex-start; }
+    .drawer { width: min(88vw, 400px); height: 100%; overflow-y: auto; overscroll-behavior: contain; background: var(--bg); color: var(--text); box-shadow: var(--shadow);
+      padding: calc(env(safe-area-inset-top, 0px) + 12px) 14px calc(var(--safe-b) + 24px); animation: drawer-in .18s ease-out; }
+    .drawer:focus { outline: none; }
+    .drawer-open, .drawer-open body { overflow: hidden; }
+    .screen-h { margin: 4px 0 12px; }
+    @keyframes drawer-in { from { transform: translateX(-100%); } to { transform: none; } }
+    [dir="rtl"] .drawer { animation-name: drawer-in-rtl; }
+    @keyframes drawer-in-rtl { from { transform: translateX(100%); } to { transform: none; } }
+    .drawer-hd { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+    .drawer-hd h2 { margin: 0; font-size: 1.125rem; }
+    .drawer .card { margin-bottom: 10px; }
+    .drawer-sec > summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px; font-weight: 700; font-size: 1.0625rem; }
+    .drawer-sec > summary::-webkit-details-marker { display: none; }
+    .drawer-sec > summary::after { content: "›"; font-size: 1.4rem; line-height: 1; color: var(--muted); transition: transform .15s; }
+    [dir="rtl"] .drawer-sec > summary::after { content: "‹"; }
+    .drawer-sec[open] > summary::after { transform: rotate(90deg); }
+    [dir="rtl"] .drawer-sec[open] > summary::after { transform: rotate(-90deg); }
+    .drawer-sec > summary + * { margin-top: 4px; }
+    .about-app dt { font-size: .8125rem; color: var(--muted); margin-top: 8px; }
+    .about-app dd { margin: 2px 0 0; font-weight: 700; }
+    .lang-list { display: grid; gap: 6px; }
+    .lang-list button { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit; text-align: start; }
+    .lang-list button b { min-width: 28px; font-size: .75rem; letter-spacing: .04em; color: var(--muted); }
+    .lang-list button[aria-pressed="true"] { background: var(--text); color: var(--surface); border-color: var(--text); }
+    .lang-list button[aria-pressed="true"] b { color: inherit; }
+    .lang-list button[aria-pressed="true"]::after { content: "✓"; margin-inline-start: auto; font-weight: 800; }
+    /* Переключатель темы в «Настройках» */
     .theme-switch { grid-template-columns: repeat(3, 1fr); margin-bottom: 0; }
   </style>
 </head>
 <body>
 <div class="app">
   <header class="top">
-    <div class="top-row"><div class="kicker" id="kicker">LiftUp-BellyDown · 5/3/1</div>
+    <div class="top-row"><button type="button" class="music-btn icon-btn" id="menu-btn" data-action="menu" aria-haspopup="dialog" aria-expanded="false" aria-controls="drawer" aria-label="Меню" data-i18n-aria="Меню"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
       <div class="top-tools"><button type="button" class="music-btn" id="music-btn" data-action="music" aria-label="Музыка" data-i18n-aria="Музыка"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18.5a3 3 0 1 1-2-2.83V5.5l12-2.5v12a3 3 0 1 1-2-2.83V7.4l-8 1.67z"/></svg><i></i></button>
+      <button type="button" class="music-btn icon-btn" id="settings-btn" data-tab="more" aria-label="Настройки" data-i18n-aria="Настройки"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
       <div class="lang-pick" id="lang-pick">
         <button type="button" class="globe-btn" id="lang-btn" data-action="lang-menu" aria-haspopup="true" aria-expanded="false" aria-controls="lang-menu" aria-label="Language · Мова · Язык · שפה · اللغة"><svg class="globe" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2"/><ellipse cx="12" cy="12" rx="4.2" ry="9.2"/><path d="M3 12h18M4.6 7.2h14.8M4.6 16.8h14.8"/></svg><span id="lang-code">RU</span></button>
         <div class="lang-menu" id="lang-menu" role="group" aria-label="Language · Мова · Язык · שפה · اللغة" hidden>
@@ -790,6 +822,7 @@
           <button type="button" data-action="lang" data-lang="ar" lang="ar" dir="rtl"><b>AR</b><span>العربية</span></button>
         </div>
       </div></div></div>
+    <div class="kicker" id="kicker">LiftUp-BellyDown · 5/3/1</div>
     <h1 id="title">Неделя 1 из 12</h1>
     <div class="meter" id="meter" aria-hidden="true">
       <div class="meter-bar"><span id="meter-fill" style="width:0%"></span></div>
@@ -825,6 +858,10 @@
   <label class="switch"><span data-i18n="Не гасить экран во время тренировки">Не гасить экран во время тренировки</span><input type="checkbox" id="mp-wake" data-action="mp-wake"></label>
   <div class="row"><button type="button" class="btn" data-action="mp-cancel" data-i18n="Отмена">Отмена</button><button type="submit" class="btn primary grow" data-i18n="Играть">Играть</button></div>
 </form></div>
+<div class="drawer-wrap" id="drawer-wrap" hidden><aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-h" tabindex="-1">
+  <div class="drawer-hd"><h2 id="drawer-h">LiftUp-BellyDown</h2><button type="button" class="music-btn icon-btn" data-action="menu-close" aria-label="Закрыть меню" data-i18n-aria="Закрыть меню"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div id="drawer-body"></div>
+</aside></div>
 <div class="session-bar" id="session-bar"><div class="inner" id="session-inner"></div></div>
 
 <nav class="tabbar" aria-label="Разделы" data-i18n-aria="Разделы"><div class="inner">
@@ -835,7 +872,6 @@
   <button class="tab" data-tab="iso"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l2.5 2M10 3h4"/></svg><span data-i18n="Статика">Статика</span></button>
   <button class="tab" data-tab="kb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8.5 9.5a3.5 3.5 0 1 1 7 0"/><circle cx="12" cy="15" r="5.5"/></svg><span data-i18n="Гири">Гири</span></button>
   <button class="tab" data-tab="progress"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 19h16M7 16v-4M12 16V8M17 16v-7"/></svg><span data-i18n="Прогресс">Прогресс</span></button>
-  <button class="tab" data-tab="more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M4.2 6.2l2.1 2.1M17.7 15.7l2.1 2.1M2.5 12h3M18.5 12h3M4.2 17.8l2.1-2.1M17.7 8.3l2.1-2.1"/></svg><span data-i18n="Ещё">Ещё</span></button>
 </div></nav>
 
 <div class="toast" id="toast" role="status" aria-live="polite"><span id="toast-text" class="grow"></span><button id="toast-action" hidden></button></div>
@@ -843,7 +879,7 @@
 <div class="sheet-wrap" id="flow" hidden><div class="sheet flow" role="dialog" aria-modal="true" aria-labelledby="flow-title" id="flow-body"></div></div>
 <div class="sheet-wrap" id="sheet" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" id="sheet-body"></div></div>
 
-<script src="i18n.js?v=10.20"></script>
+<script src="i18n.js?v=10.21"></script>
 <script>
 (() => {
   'use strict';
@@ -1204,7 +1240,7 @@
     formUrl: '',
     fields: { rating: '', minus: '', add: '', remove: '', meta: '' },
   };
-  const APP_VERSION = '10.20';
+  const APP_VERSION = '10.21';
 
   // Справочники → живые переводы
   loc(EX, ['name']); loc(DAYS, ['title', 'place', 'sub', 'short']); locMap(LEVELS); locMap(SRC);
@@ -2164,7 +2200,7 @@
   function nameCard() {
     if (BAR_ONLY || state.nameAsked) return '';
     return `<article class="card name-card"><h3><label for="name-input">${T('Как к тебе обращаться?')}</label></h3>
-      <p class="xs muted">${T('Имя видно только тебе: в итоге тренировки. Его можно сменить в «Ещё».')}</p>
+      <p class="xs muted">${T('Имя видно только тебе: в итоге тренировки. Его можно сменить в «Настройках».')}</p>
       <div class="row"><input id="name-input" class="grow" type="text" maxlength="30" autocomplete="given-name" placeholder="${T('Имя')}"><button class="btn primary" data-action="name-save">${T('Сохранить')}</button></div>
       <button class="btn ghost block" data-action="name-skip">${T('Без имени')}</button></article>`;
   }
@@ -2768,7 +2804,7 @@
       <div class="plates big" role="img" aria-label="${esc(plateText(x.load))}"><span class="sleeve"></span><span class="collar"></span>${ps.map(p => `<span class="plate ${PLATE_CLS[p]}">${plateNum(p)}</span>`).join('')}<span class="tip"></span></div>
       <span class="small muted">${num(x.load) <= barKg() ? T('Только гриф') : T('на каждую сторону грифа {0} кг', [kg(barKg())])}</span>${f.short ? `<span class="small plate-short">${esc(shortText(f))}</span>` : ''}</div>`;
   }
-  // v10.18: карточка «Гриф и блины» в «Ещё»
+  // v10.18: карточка «Гриф и блины» в «Настройках»
   let gearCalc = '';
   const pairsTxt = n => n < 0 ? '∞' : String(n);
   function gearCalcOut() {
@@ -3004,7 +3040,7 @@
   function disclaimerCard() {
     if (state.disclaimerAt) return '';
     return `<article class="card disclaimer-card"><h3>${T('Перед первой тренировкой')}</h3>
-      <p class="small">${T('Ты тренируешься по своему решению и под свою ответственность. Перед началом и при любой боли посоветуйся с врачом. Подробнее — во вкладке «Ещё».')}</p>
+      <p class="small">${T('Ты тренируешься по своему решению и под свою ответственность. Перед началом и при любой боли посоветуйся с врачом. Подробнее — в меню ☰ → «Правовая информация».')}</p>
       <button class="btn block" data-action="disc-ok">${T('Понятно')}</button></article>`;
   }
   function renderToday() {
@@ -3047,6 +3083,13 @@
     $('panel-today').innerHTML = html;
   }
 
+  // v10.21: выбор схемы — в «Плане» и в «Настройках» → «Программы»
+  function schemeSwitch() {
+    const sch = schemeId();
+    return `<div class="seg-switch scheme-switch" role="group" aria-label="${T('Схема рабочих подходов')}">${Object.keys(SCHEMES).map(k => `<button data-action="scheme" data-id="${k}" aria-pressed="${k === sch}" ${state.session ? 'disabled' : ''}>${SCHEMES[k].name}</button>`).join('')}</div>
+        <p class="small">${esc(SCHEMES[sch].sub)}</p>
+        <p class="xs muted">${state.session ? T('Схему можно сменить после завершения тренировки.') : T('Веса пересчитываются сразу от того же TM. TM растёт после разгрузки.')}</p>`;
+  }
   function renderPlan() {
     const c = state.cycle;
     const weeks = Array.from({ length: TOTAL_WEEKS }, (_, i) => {
@@ -3057,10 +3100,7 @@
     const rows = Object.keys(EX).map(id => `<tr><td>${esc(EX[id].name)}</td>${plannedSets(id, state.week).map(x => `<td>${kg(x.load)}×${x.reps}${x.amrap ? '+' : ''}</td>`).join('')}</tr>`).join('');
     const nCols = Math.max(...Object.keys(EX).map(id => plannedSets(id, state.week).length));
     const sch = schemeId();
-    const schemeCard = `<article class="card scheme-card"><h3>${T('Схема рабочих подходов')}</h3>
-        <div class="seg-switch scheme-switch" role="group" aria-label="${T('Схема рабочих подходов')}">${Object.keys(SCHEMES).map(k => `<button data-action="scheme" data-id="${k}" aria-pressed="${k === sch}" ${state.session ? 'disabled' : ''}>${SCHEMES[k].name}</button>`).join('')}</div>
-        <p class="small">${esc(SCHEMES[sch].sub)}</p>
-        <p class="xs muted">${state.session ? T('Схему можно сменить после завершения тренировки.') : T('Веса пересчитываются сразу от того же TM. TM растёт после разгрузки.')}</p></article>`;
+    const schemeCard = `<article class="card scheme-card"><h3>${T('Схема рабочих подходов')}</h3>${schemeSwitch()}</article>`;
     const tm = Object.keys(EX).map(id => `<div class="field"><label>${esc(EX[id].name)}</label>${stepper('tm', kg(state.tm[id]) + T(' кг'), `TM ${EX[id].name}`, `data-id="${id}"`)}</div>`).join('');
     $('panel-plan').innerHTML = `
       <article class="card"><div class="row between"><h2>${T('12 недель · цикл {0}', [c])}</h2></div>
@@ -3327,7 +3367,7 @@
         <div class="wf-box iso-fig">${isoSvg(id)}</div>
         <p class="small">${esc(ex.cue)}</p>
         ${hurt ? `<div class="notice warn">${T('Беспокоит: {0} (по «Готовности») — держи короче или выбери другое упражнение.', [PAIN_AREAS[ex.area].name.toLowerCase()])}</div>` : ''}
-        ${state.iso.sound ? '' : `<p class="xs muted">${T('Звук выключен в «Ещё» → «Статика».')}</p>`}
+        ${state.iso.sound ? '' : `<p class="xs muted">${T('Звук выключен в «Настройках» → «Статика».')}</p>`}
         ${body}
         <details class="info"><summary>${T('Почему это работает')}</summary><p class="small">${esc(ex.ev)}</p>${srcList(ex.src)}
           <p class="xs muted">${T('Когда станет легко: {0}.', [esc(ex.harder)])}</p></details>
@@ -3344,7 +3384,7 @@
           <li>${T('На цели — гонг. Можно держать дальше: каждые +5 с тихий звонок.')}</li>
           <li>${T('Все удержания не короче цели → в следующий раз цель +5 с.')}</li>
         </ul>`}
-        <p class="xs muted">${T('iPhone: звук играет, пока трекер открыт и экран включён. В беззвучном режиме звука нет, если не включить это в «Ещё» → «Статика».')}</p>
+        <p class="xs muted">${T('iPhone: звук играет, пока трекер открыт и экран включён. В беззвучном режиме звука нет, если не включить это в «Настройках» → «Статика».')}</p>
         <details class="info"><summary>${T('Сколько держать и безопасность')}</summary>
           <p class="small">${T('По обзорам изометрия растит силу при удержаниях 3–30 с с большим усилием и суммарно от 80–150 с за тренировку; в длинном положении мышцы эффект больше. Шаг +5 с — практическое правило, а не результат одного исследования.')}</p>
           ${pulse ? `<p class="small">${T('Длина толчка. Сравнивали короткие толчки около 1 с и удержания 3–5 с: короткие сильнее растят взрывную силу, 3–5 с — максимальную силу и мышцы. Толчки по 6–7 с с более короткими не сравнивали, поэтому здесь можно выбрать от 1 до 5 с.')}</p>
@@ -3648,7 +3688,7 @@
     return lineChart(maxPts.slice(-24), T('{0}: максимум без веса', [name]), '') + lineChart(wPts.slice(-24), T('{0}: 1ПМ с весом, + кг (расчёт)', [name]), ` ${T('кг')}`);
   }
 
-  /* ---------- Ещё: הדרכה · הסבר · отзыв · данные ---------- */
+  /* ---------- Настройки ⚙ и боковое меню ☰ ---------- */
   function feedbackText() {
     const f = state.ui.fb;
     return `${T('Отзыв · {0} {1}\nОценка: {2}\nНедостатки / что мешает: {3}\nЧто добавить: {4}\nЧто убрать: {5}\nУстройство: {6}{7}', [BAR_ONLY ? T('Турник и брусья') : 'LiftUp-BellyDown', APP_VERSION, f.rating ? f.rating + '/5' : '—', f.minus || '—', f.add || '—', f.remove || '—', navigator.userAgent.includes('iPhone') ? 'iPhone' : /Android/.test(navigator.userAgent) ? 'Android' : T('другое'), isStandalone() ? T(' · установлено') : T(' · в браузере')])}`;
@@ -3682,115 +3722,13 @@
       await navigator.clipboard.writeText(url); toast(T('Ссылка скопирована'));
     } catch (e) { if (e && e.name === 'AbortError') return; window.prompt(T('Скопируй ссылку:'), url); }
   }
-  function renderMore() {
-    const f = state.ui.fb;
-    const stars = [1, 2, 3, 4, 5].map(n => `<button class="star" data-action="fb-rate" data-n="${n}" aria-pressed="${f.rating >= n}" aria-label="${T('Оценка {0} из 5', [n])}">★</button>`).join('');
-    const ta = (k, label, ph) => `<label class="ta"><span>${label}</span><textarea rows="3" data-fb="${k}" placeholder="${ph}">${esc(f[k])}</textarea></label>`;
+  function renderSettings() {
     $('panel-more').innerHTML = `
-      <article class="card"><h2>${T('Помощь')}</h2>
-        <p class="small muted">${isStandalone() ? T('Приложение установлено на этом устройстве ✓') : T('Сейчас открыто в браузере — установи на экран «Домой», так удобнее и работает без интернета.')}</p>
-        <details class="info" ${isStandalone() ? '' : 'open'}><summary>${T('Установка · הדרכה')}</summary>
-          <p class="small"><b>iPhone (Safari):</b> ${T('открой ссылку → кнопка «Поделиться» □↑ → «На экран „Домой“» → «Добавить».')}</p>
-          <p class="small"><b>Android (Chrome):</b> ${T('открой ссылку → меню ⋮ → «Установить приложение» (или «Добавить на главный экран»).')}</p>
-          <p class="small"><b>${T('Обновление:')}</b> ${T('открой приложение при интернете, закрой и открой снова — подтянется новая версия. Данные не теряются.')}</p>
-          <p class="small"><b>${T('Без интернета:')}</b> ${T('после первой установки всё работает офлайн.')}</p>
-          <p class="small"><b>${T('Данные:')}</b> ${T('хранятся только на этом телефоне, никуда не отправляются. Перед сменой телефона — «Экспорт резервной копии» ниже.')}</p>
-        </details>
-        <details class="info"><summary>${T('Как пользоваться · הסבר')}</summary>
-          ${BAR_ONLY ? '' : `<p class="small"><b>${T('Сегодня.')}</b> ${T('Отметь готовность (сон, усталость, боль по зонам) — веса подстроятся. «Начать тренировку» → отмечай подходы ✓ → «Завершить».')}</p>
-          <p class="small"><b>${T('Неделя.')}</b> ${T('Засчитывается после тренировок A и B. C (вне зала) — бонус, не обязателен.')}</p>
-          <p class="small"><b>5/3/1.</b> ${T('Веса считаются от тренировочного максимума (TM ≈ 90% реального). Волны: 5/5/5+, 3/3/3+, 5/3/1+ и разгрузка. «+» — последний подход на максимум повторов, но не до отказа. TM растёт раз в блок: жимы +2,5 кг, присед и становая +5 кг.')}</p>
-          <p class="small"><b>5×5 · 3×3.</b> ${T('Во вкладке «План» можно выбрать схему: 5/3/1, 5×5 или 3×3. Все считаются от того же TM.')}</p>
-          <p class="small"><b>${T('План.')}</b> ${T('12 недель, TM по движениям.')} <b>${T('Прогресс')}</b> ${T('— история, объём, расчётный максимум (e1RM).')}</p>`}
-          <p class="small"><b>${T('Турник.')}</b> ${T('Выбери подтягивания или брусья, впиши максимум — приложение построит программу. Во время тренировки впиши фактические повторы и отметь ✓; после «Завершить» откроется следующий день. В конце блока — тест, программа пересчитается.')}</p>
-          <p class="small"><b>${T('С весом.')}</b> ${T('Программы «Сила» считают отягощение от веса тела и максимума. Последний подход — на максимум с 1 повтором в запасе: по нему вес на следующей тренировке растёт, остаётся или снижается.')}</p>
-          <p class="small"><b>${T('Статика.')}</b> ${T('Удержания без движения: пристенный присед, планки, низ отжимания, мост, вис и другие, а также взрывные толчки в стену. Таймер считает секунды, звонит последние 5 с до цели и гонгом на цели. Удержал все подходы — цель +5 с.')}</p>
-          ${BAR_ONLY ? '' : `<p class="small"><b>${T('Гири 35+.')}</b> ${T('Отдельная домашняя программа с гирями 10, 16 и 32 кг, не вместо 5/3/1. Три тренировки по кругу: «Сила и взрыв», «Круговая» и «Смешанная», по 35–45 минут. Отмечай подходы ✓, после «Завершить» в следующий раз станет чуть тяжелее. На 32 кг трекер переводит только с твоего согласия.')}</p>`}
-          <p class="small"><b>${T('Кнопка i.')}</b> ${T('Рядом с упражнением: анимация движения, главные подсказки по технике и частые ошибки.')} ${T('Есть и у вспомогательных упражнений.')}</p>
-          <p class="small"><b>${T('Гири и смешанная неделя.')}</b> ${T('В программах «Сила» можно указать свои гири — вес округлится до того, что можно повесить на пояс. Смешанная неделя добавляет лёгкий день без веса на объём.')}</p>
-          <p class="small"><b>${T('Графики и напоминания.')}</b> ${T('«Прогресс» показывает график максимума и 1ПМ с весом. Приложение напоминает о тесте и о резервной копии баннером на экране (это не push-уведомления телефона).')}</p>
-          <p class="small"><b>${T('Язык.')}</b> ${T('Кнопка с глобусом вверху экрана открывает список языков: русский, украинский, английский, иврит и арабский. Иврит и арабский — справа налево.')}</p>
-        </details>
-        <details class="info"><summary>${T('Музыка на тренировке')}</summary>
-          <p class="small"><b>${T('YouTube Music или YouTube.')}</b> ${T('Нажми ♪ вверху, вставь ссылку на трек или плейлист (в YouTube Music: «Поделиться» → «Копировать ссылку») и нажми «Играть». Плеер появится окошком в углу: его можно перетащить за тёмную полоску или переставить кнопкой ⇄.')}</p>
-          <p class="small"><b>${T('Свернуть.')}</b> ${T('Кнопка «−» ставит музыку на паузу и оставляет круглую кнопку ♪. Нажми её, чтобы продолжить.')}</p>
-          <p class="small"><b>${T('Что не получится.')}</b> ${T('Музыка играет, только пока трекер открыт и экран горит: без Premium YouTube не играет в фоне, а правила YouTube запрещают это обходить. В плеере бывает реклама. Некоторые треки владельцы запретили встраивать, тогда трекер перейдёт к следующему.')}</p>
-          <p class="small"><b>${T('Spotify.')}</b> ${T('Встроить его в трекер не получится: во встроенном плеере Spotify часто даёт только 30-секундные отрывки. Включи музыку в самом Spotify и открой трекер: Spotify обычно продолжает играть в фоне и на бесплатном плане, с рекламой.')}</p>
-          <p class="small"><b>${T('Экран не гаснет.')}</b> ${T('Пока идёт тренировка или играет музыка, трекер не даёт экрану погаснуть (переключатель — в окне «Музыка»). На iPhone с экрана «Домой» это работает с iOS 18.4.')}</p>
-          <p class="small"><b>${T('Обновление iOS.')}</b> ${T('Версия: Настройки → Основные → Об этом устройстве. Обновить: Настройки → Основные → Обновление ПО.')}</p>
-          <p class="small"><b>${T('Интернет.')}</b> ${T('Тренировки работают без сети, плеер — нет. Ссылка хранится только на этом телефоне.')}</p>
-        </details>
-        <details class="info"><summary>${T('Программы турника: что выбрать')}</summary>
-          <p class="small"><b>${T('Лесенка')}</b> ${T('— универсальна, подходит при любом максимуме, 3 дня в неделю. Хорошо сочетается с 5/3/1.')}</p>
-          <p class="small"><b>RFPP</b> ${T('— 30 дней почти ежедневно; для максимума до ~15–20. При большем максимуме объём становится чрезмерным.')}</p>
-          <p class="small"><b>Armstrong</b> ${T('— только подтягивания, 5 дней в неделю. Много объёма: вместе с 5/3/1 следи за локтями и плечами.')}</p>
-          <p class="small"><b>${T('Сила: 3×3 + максимум')}</b> ${T('— когда без веса выходит 12+ подтягиваний (15+ на брусьях) или максимум перестал расти. Тяжелее, меньше повторов.')}</p>
-          <p class="small"><b>${T('Сила: 5×5 с весом')}</b> ${T('— тот же принцип, вес легче и больше объёма. Хороший первый шаг в работу с весом.')}</p>
-          <p class="xs muted">${T('Это практики тренеров, а не результаты клинических исследований. Боль в суставе — сигнал снизить объём.')}</p>
-        </details>
-        ${BAR_ONLY ? `<a class="btn block" href="./">${T('Открыть полный трекер (5/3/1 + турник)')}</a>` : `<a class="btn block" href="./?app=bar">${T('Отдельное приложение «Турник и брусья»')}</a><p class="xs muted">${T('Можно поставить на экран «Домой» отдельной иконкой или дать ссылку тем, кому нужна только программа турника. Данные на одном телефоне общие.')}</p>`}
-      </article>
-      <article class="card" id="theme-settings"><h3>${T('Оформление')}</h3>
-        <div class="seg-switch theme-switch" role="group" aria-label="${T('Тема')}">${[['auto', T('Авто')], ['light', T('Светлая')], ['dark', T('Тёмная')]].map(([k, label]) =>
-          `<button type="button" data-action="theme" data-id="${k}" aria-pressed="${state.theme === k}">${label}</button>`).join('')}</div>
-        <p class="xs muted">${state.theme === 'auto' ? T('Авто: как на телефоне. Если iPhone сам меняет тему вечером, трекер сменится вместе с ним. Сейчас: {0}.', [themeDark('auto') ? T('тёмная') : T('светлая')]) : T('Тема выбрана вручную и не зависит от телефона.')}</p>
-      </article>
-      ${BAR_ONLY ? '' : `<article class="card about-card"><h3>${T('О программе и источниках')}</h3>
-        <p class="small">${T('5/3/1 — система Джима Вендлера: веса от тренировочного максимума (TM ≈ 90% от максимума на 1 повтор), три недели нагрузки и неделя разгрузки. После каждого блока TM растёт: жимы +2,5 кг, присед и становая +5 кг.')}</p>
-        <p class="small">${T('5×5 — классическая схема Билла Старра: 5 подходов по 5. Здесь 80–85% TM (≈ 72–77% от максимума): больше объёма, веса легче.')}</p>
-        <p class="small">${T('3×3 — тяжёлые подходы по 3 повтора: 87,5–92,5% TM (≈ 79–83% от максимума). Меньше объёма, больше веса.')}</p>
-        <p class="small">${T('Разминка и растяжка: сначала лёгкое кардио и динамические движения, долгая статическая растяжка — после тренировки, а не перед тяжёлыми подходами.')}</p>
-        <p class="small">${T('Что говорят исследования: тяжёлые веса растят силу лучше лёгких; волны и разгрузка (периодизация) дают больше силы, чем одинаковая нагрузка каждую неделю; у тренированных схема 7×3 подняла жим лёжа сильнее, чем 3×10 при том же объёме.')}</p>
-        <details class="info"><summary>${T('Источники')}</summary><ol class="xs sources" dir="ltr">
-          <li>Wendler J. <i>5/3/1: The Simplest and Most Effective Training System for Raw Strength</i>, 2nd ed. 2011; <i>5/3/1 Forever</i>, 2017.</li>
-          <li>Starr B. <i>The Strongest Shall Survive: Strength Training for Football</i>. 1976.</li>
-          <li>Schoenfeld BJ, Grgic J, Ogborn D, Krieger JW. Strength and hypertrophy adaptations between low- vs. high-load resistance training: a systematic review and meta-analysis. <i>J Strength Cond Res</i>. 2017;31(12):3508–3523. PMID 28834797.</li>
-          <li>Williams TD, Tolusso DV, Fedewa MV, Esco MR. Comparison of periodized and non-periodized resistance training on maximal strength: a meta-analysis. <i>Sports Med</i>. 2017;47(10):2083–2100. PMID 28497285.</li>
-          <li>Schoenfeld BJ, Ratamess NA, Peterson MD, et al. Effects of different volume-equated resistance training loading strategies on muscular adaptations in well-trained men. <i>J Strength Cond Res</i>. 2014;28(10):2909–2918. PMID 24714538.</li>
-          <li>Fradkin AJ, Zazryn TR, Smoliga JM. Effects of warming-up on physical performance: a systematic review with meta-analysis. <i>J Strength Cond Res</i>. 2010;24(1):140–148. PMID 19996770.</li>
-          <li>Behm DG, Chaouachi A. A review of the acute effects of static and dynamic stretching on performance. <i>Eur J Appl Physiol</i>. 2011;111(11):2633–2651. PMID 21373870.</li>
-          <li>Behm DG, Blazevich AJ, Kay AD, McHugh M. Acute effects of muscle stretching on physical performance, range of motion, and injury incidence in healthy active individuals: a systematic review. <i>Appl Physiol Nutr Metab</i>. 2016;41(1):1–11. PMID 26642915.</li>
-          <li>Garber CE, Blissmer B, Deschenes MR, et al. ACSM position stand: quantity and quality of exercise for developing and maintaining cardiorespiratory, musculoskeletal, and neuromotor fitness in apparently healthy adults. <i>Med Sci Sports Exerc</i>. 2011;43(7):1334–1359. PMID 21694556.</li>
-          <li>American College of Sports Medicine. Progression models in resistance training for healthy adults. <i>Med Sci Sports Exerc</i>. 2009;41(3):687–708.</li>
-        </ol></details>
-        <p class="xs muted">${T('Проценты 5×5 и 3×3 и правила при боли — настройки этого трекера на основе этих источников, а не копия конкретного исследования.')}</p>
-      </article>`}
-      ${BAR_ONLY ? '' : `<article class="card prefs-card"><h3>${T('Имя и разминка')}</h3>
-        <label class="small" for="name-edit">${T('Как к тебе обращаться')}</label>
-        <div class="row"><input id="name-edit" class="grow" type="text" maxlength="30" autocomplete="given-name" value="${esc(state.name)}" placeholder="${T('Имя')}"><button class="btn" data-action="name-edit">${T('Сохранить')}</button></div>
-        <label class="switch"><span>${T('Напоминать о разминке перед тренировкой')}</span><input type="checkbox" data-action="warm-remind" ${state.warm.remind ? 'checked' : ''}></label>
-        <label class="switch"><span>${T('Напоминать раз в неделю о замере талии и веса')}</span><input type="checkbox" data-action="body-remind" ${state.body.remind ? 'checked' : ''}></label>
-        <p class="xs muted">${T('Разминка до тренировки — динамическая, около 5 минут. Растяжка — после, её предлагает итог тренировки.')}</p>
-        <label class="switch"><span>${T('Не гасить экран во время тренировки')}</span><input type="checkbox" data-action="mp-wake" ${state.music.wake ? 'checked' : ''}></label>
-      </article>`}
-      <article class="card disclaimer-full"><h3>${T('Ответственность и здоровье')}</h3>
-        <p class="small">${T('Трекер — инструмент для планирования, а не медицинская или тренерская консультация. Ты тренируешься по своему решению и под свою ответственность.')}</p>
-        <p class="small">${T('Перед началом программы посоветуйся с врачом, особенно при болезнях сердца, давлении, травмах, беременности или приёме лекарств.')}</p>
-        <p class="small">${T('Прекрати тренировку и обратись за помощью при боли в груди, одышке, головокружении, острой или нарастающей боли, онемении или слабости.')}</p>
-        <p class="small">${T('Правила при боли в трекере только снижают нагрузку. Они не ставят диагноз и не заменяют осмотр.')}</p>
-      </article>
-      <article class="card"><h3>${T('Поделиться приложением')}</h3>
-        <p class="small muted">${T('Ссылка на страницу: что это за приложение, как установить на iPhone и Android и как пользоваться. Данные у каждого свои, на его телефоне.')}</p>
-        <a class="btn block" href="${esc(shareUrl())}" target="_blank" rel="noopener">${T('Открыть страницу')}</a>
-        <button class="btn primary block" data-action="share-copy">${T('Скопировать ссылку')}</button>
-      </article>
-      <article class="card"><h3>${T('Отзыв')}</h3>
-        <p class="small muted">${T('Что неудобно, чего не хватает, что лишнее — помогает улучшить приложение.')}</p>
-        <div class="stars" role="group" aria-label="${T('Оценка')}">${stars}</div>
-        ${ta('minus', T('Недостатки / что мешает'), T('например: долго искать кнопку…'))}
-        ${ta('add', T('Что добавить'), T('упражнение, функция, график…'))}
-        ${ta('remove', T('Что убрать или упростить'), '')}
-        <button class="btn primary block" data-action="fb-send">${FEEDBACK.formUrl ? T('Отправить отзыв') : T('Поделиться отзывом')}</button>
-        <button class="btn block" data-action="fb-copy">${T('Скопировать текст')}</button>
-        <p class="xs muted">${T('Без имени и данных тренировок — только то, что ты написал, версия и тип устройства.')}</p>
-      </article>
-      <article class="card"><h2>${T('Данные')}</h2>
-        <p class="small muted">${T('Всё хранится только в этом браузере на этом устройстве. Сделайте резервную копию перед сменой телефона.')}</p>
-        <button class="btn block" data-action="export">${T('Экспорт резервной копии')}</button>
-        <button class="btn block" data-action="import">${T('Импорт из файла')}</button>
-        <p class="xs muted">${num(state.ui.lastBackup) ? T('Последняя копия: {0}.', [fmtDate(state.ui.lastBackup)]) : T('Копию ещё не делали.')} ${T('Раз в месяц приложение напомнит о копии.')}</p>
-        <p class="xs muted">${T('Импорт принимает файлы версий 2–9.')}</p>
-        <a class="btn block" href="privacy.html?lang=${LANG}" target="_blank" rel="noopener">${T('Политика конфиденциальности')}</a>
+      <h2 class="screen-h">${T('Настройки')}</h2>
+      <article class="card" id="programs-card"><h3>${T('Программы')}</h3>
+        ${BAR_ONLY ? '' : schemeSwitch()}
+        <div class="mini-list">${Object.keys(BW_EX).map(k => `<div class="row between" style="margin:8px 0"><span class="small"><b>${esc(BW_EX[k].name)}</b>: ${bwX(k).max ? esc(BW_PROGRAMS[bwX(k).program].name) : T('максимум не задан')}</span><button class="btn" data-action="bw-go" data-id="${k}">${T('Открыть')}</button></div>`).join('')}</div>
+        <p class="xs muted">${T('Программу турника и брусьев выбираешь во вкладке «Турник»: там видно, какие подходят к твоему максимуму.')}</p>
       </article>
       <article class="card" id="setup-max"><h3>${T('Стартовые максимумы')}</h3>
         <p class="small muted">${T('Вес × повторы для каждого движения. Из них считается 1ПМ, а TM = {0}% от него.', [Math.round(state.tmPct * 100)])}</p>
@@ -3844,6 +3782,29 @@
         })()}
         <button class="btn block" data-action="auto-reset">${T('Сбросить поправки')}</button>
       </article>
+      ${BAR_ONLY ? '' : `<article class="card prefs-card"><h3>${T('Имя и разминка')}</h3>
+        <label class="small" for="name-edit">${T('Как к тебе обращаться')}</label>
+        <div class="row"><input id="name-edit" class="grow" type="text" maxlength="30" autocomplete="given-name" value="${esc(state.name)}" placeholder="${T('Имя')}"><button class="btn" data-action="name-edit">${T('Сохранить')}</button></div>
+        <label class="switch"><span>${T('Напоминать о разминке перед тренировкой')}</span><input type="checkbox" data-action="warm-remind" ${state.warm.remind ? 'checked' : ''}></label>
+        <label class="switch"><span>${T('Напоминать раз в неделю о замере талии и веса')}</span><input type="checkbox" data-action="body-remind" ${state.body.remind ? 'checked' : ''}></label>
+        <p class="xs muted">${T('Разминка до тренировки — динамическая, около 5 минут. Растяжка — после, её предлагает итог тренировки.')}</p>
+        <label class="switch"><span>${T('Не гасить экран во время тренировки')}</span><input type="checkbox" data-action="mp-wake" ${state.music.wake ? 'checked' : ''}></label>
+      </article>`}
+      <article class="card" id="theme-settings"><h3>${T('Оформление')}</h3>
+        <div class="seg-switch theme-switch" role="group" aria-label="${T('Тема')}">${[['auto', T('Авто')], ['light', T('Светлая')], ['dark', T('Тёмная')]].map(([k, label]) =>
+          `<button type="button" data-action="theme" data-id="${k}" aria-pressed="${state.theme === k}">${label}</button>`).join('')}</div>
+        <p class="xs muted">${state.theme === 'auto' ? T('Авто: как на телефоне. Если iPhone сам меняет тему вечером, трекер сменится вместе с ним. Сейчас: {0}.', [themeDark('auto') ? T('тёмная') : T('светлая')]) : T('Тема выбрана вручную и не зависит от телефона.')}</p>
+      </article>
+      <article class="card" id="lang-settings"><h3>${T('Язык')}</h3>
+        <div class="lang-list" role="group" aria-label="Language · Мова · Язык · שפה · اللغة">${Object.keys(LANGS).map(k => `<button type="button" data-action="lang" data-lang="${k}" lang="${k}" dir="${LANGS[k].dir}" aria-pressed="${k === LANG}"><b>${k.toUpperCase()}</b><span>${LANGS[k].name}</span></button>`).join('')}</div>
+      </article>
+      <article class="card" id="backup-card"><h3>${T('Резервная копия и данные')}</h3>
+        <p class="small muted">${T('Всё хранится только в этом браузере на этом устройстве. Сделайте резервную копию перед сменой телефона.')}</p>
+        <button class="btn block" data-action="export">${T('Экспорт резервной копии')}</button>
+        <button class="btn block" data-action="import">${T('Импорт из файла')}</button>
+        <p class="xs muted">${num(state.ui.lastBackup) ? T('Последняя копия: {0}.', [fmtDate(state.ui.lastBackup)]) : T('Копию ещё не делали.')} ${T('Раз в месяц приложение напомнит о копии.')}</p>
+        <p class="xs muted">${T('Импорт принимает файлы версий 2–9.')}</p>
+      </article>
       <article class="card reset-list" id="reset-card"><h3>${T('Сброс')}</h3>
         <p class="xs muted">${T('Перед сбросом лучше сделать резервную копию (кнопка «Экспорт резервной копии» выше). Каждый сброс спросит подтверждение, и его можно отменить здесь же.')}</p>
         <button class="btn block" data-action="reset-program">${T('Начать программу заново')}</button>
@@ -3859,6 +3820,114 @@
         <p class="xs muted">${T('Удаляет всё на этом устройстве. При следующем запуске приложение снова попросит стартовые максимумы.')}</p></article>
       ${loaded.migratedFrom ? `<p class="xs muted">${T('Данные перенесены из {0}; прежняя копия сохранена в браузере.', [esc(loaded.migratedFrom)])}</p>` : ''}
       <p class="xs muted" style="text-align:center">${T('Версия {0}', [APP_VERSION])}</p>`;
+  }
+  function renderDrawer() {
+    const f = state.ui.fb;
+    const stars = [1, 2, 3, 4, 5].map(n => `<button class="star" data-action="fb-rate" data-n="${n}" aria-pressed="${f.rating >= n}" aria-label="${T('Оценка {0} из 5', [n])}">★</button>`).join('');
+    const ta = (k, label, ph) => `<label class="ta"><span>${label}</span><textarea rows="3" data-fb="${k}" placeholder="${ph}">${esc(f[k])}</textarea></label>`;
+    // перерисовка (например, после ★ в отзыве) не должна сворачивать открытые разделы и прокручивать меню наверх
+    const body = $('drawer-body'), dr = $('drawer'), top = dr ? dr.scrollTop : 0;
+    const was = body.firstElementChild ? [...body.querySelectorAll('details')].map(d => d.open) : null;
+    body.innerHTML = `
+      <details class="card drawer-sec" open><summary>${T('Помощь')}</summary>
+        <p class="small muted">${isStandalone() ? T('Приложение установлено на этом устройстве ✓') : T('Сейчас открыто в браузере — установи на экран «Домой», так удобнее и работает без интернета.')}</p>
+        <details class="info" ${isStandalone() ? '' : 'open'}><summary>${T('Установка · הדרכה')}</summary>
+          <p class="small"><b>iPhone (Safari):</b> ${T('открой ссылку → кнопка «Поделиться» □↑ → «На экран „Домой“» → «Добавить».')}</p>
+          <p class="small"><b>Android (Chrome):</b> ${T('открой ссылку → меню ⋮ → «Установить приложение» (или «Добавить на главный экран»).')}</p>
+          <p class="small"><b>${T('Обновление:')}</b> ${T('открой приложение при интернете, закрой и открой снова — подтянется новая версия. Данные не теряются.')}</p>
+          <p class="small"><b>${T('Без интернета:')}</b> ${T('после первой установки всё работает офлайн.')}</p>
+          <p class="small"><b>${T('Данные:')}</b> ${T('хранятся только на этом телефоне, никуда не отправляются. Перед сменой телефона сделай «Экспорт резервной копии» в «Настройках».')}</p>
+        </details>
+        <details class="info"><summary>${T('Как пользоваться · הסבר')}</summary>
+          ${BAR_ONLY ? '' : `<p class="small"><b>${T('Сегодня.')}</b> ${T('Отметь готовность (сон, усталость, боль по зонам) — веса подстроятся. «Начать тренировку» → отмечай подходы ✓ → «Завершить».')}</p>
+          <p class="small"><b>${T('Неделя.')}</b> ${T('Засчитывается после тренировок A и B. C (вне зала) — бонус, не обязателен.')}</p>
+          <p class="small"><b>5/3/1.</b> ${T('Веса считаются от тренировочного максимума (TM ≈ 90% реального). Волны: 5/5/5+, 3/3/3+, 5/3/1+ и разгрузка. «+» — последний подход на максимум повторов, но не до отказа. TM растёт раз в блок: жимы +2,5 кг, присед и становая +5 кг.')}</p>
+          <p class="small"><b>5×5 · 3×3.</b> ${T('Во вкладке «План» можно выбрать схему: 5/3/1, 5×5 или 3×3. Все считаются от того же TM.')}</p>
+          <p class="small"><b>${T('План.')}</b> ${T('12 недель, TM по движениям.')} <b>${T('Прогресс')}</b> ${T('— история, объём, расчётный максимум (e1RM).')}</p>`}
+          <p class="small"><b>${T('Турник.')}</b> ${T('Выбери подтягивания или брусья, впиши максимум — приложение построит программу. Во время тренировки впиши фактические повторы и отметь ✓; после «Завершить» откроется следующий день. В конце блока — тест, программа пересчитается.')}</p>
+          <p class="small"><b>${T('С весом.')}</b> ${T('Программы «Сила» считают отягощение от веса тела и максимума. Последний подход — на максимум с 1 повтором в запасе: по нему вес на следующей тренировке растёт, остаётся или снижается.')}</p>
+          <p class="small"><b>${T('Статика.')}</b> ${T('Удержания без движения: пристенный присед, планки, низ отжимания, мост, вис и другие, а также взрывные толчки в стену. Таймер считает секунды, звонит последние 5 с до цели и гонгом на цели. Удержал все подходы — цель +5 с.')}</p>
+          ${BAR_ONLY ? '' : `<p class="small"><b>${T('Гири 35+.')}</b> ${T('Отдельная домашняя программа с гирями 10, 16 и 32 кг, не вместо 5/3/1. Три тренировки по кругу: «Сила и взрыв», «Круговая» и «Смешанная», по 35–45 минут. Отмечай подходы ✓, после «Завершить» в следующий раз станет чуть тяжелее. На 32 кг трекер переводит только с твоего согласия.')}</p>`}
+          <p class="small"><b>${T('Кнопка i.')}</b> ${T('Рядом с упражнением: анимация движения, главные подсказки по технике и частые ошибки.')} ${T('Есть и у вспомогательных упражнений.')}</p>
+          <p class="small"><b>${T('Гири и смешанная неделя.')}</b> ${T('В программах «Сила» можно указать свои гири — вес округлится до того, что можно повесить на пояс. Смешанная неделя добавляет лёгкий день без веса на объём.')}</p>
+          <p class="small"><b>${T('Графики и напоминания.')}</b> ${T('«Прогресс» показывает график максимума и 1ПМ с весом. Приложение напоминает о тесте и о резервной копии баннером на экране (это не push-уведомления телефона).')}</p>
+          <p class="small"><b>${T('Язык.')}</b> ${T('Кнопка с глобусом вверху экрана открывает список языков: русский, украинский, английский, иврит и арабский. Иврит и арабский — справа налево.')}</p>
+        </details>
+        <details class="info"><summary>${T('Музыка на тренировке')}</summary>
+          <p class="small"><b>${T('YouTube Music или YouTube.')}</b> ${T('Нажми ♪ вверху, вставь ссылку на трек или плейлист (в YouTube Music: «Поделиться» → «Копировать ссылку») и нажми «Играть». Плеер появится окошком в углу: его можно перетащить за тёмную полоску или переставить кнопкой ⇄.')}</p>
+          <p class="small"><b>${T('Свернуть.')}</b> ${T('Кнопка «−» ставит музыку на паузу и оставляет круглую кнопку ♪. Нажми её, чтобы продолжить.')}</p>
+          <p class="small"><b>${T('Что не получится.')}</b> ${T('Музыка играет, только пока трекер открыт и экран горит: без Premium YouTube не играет в фоне, а правила YouTube запрещают это обходить. В плеере бывает реклама. Некоторые треки владельцы запретили встраивать, тогда трекер перейдёт к следующему.')}</p>
+          <p class="small"><b>${T('Spotify.')}</b> ${T('Встроить его в трекер не получится: во встроенном плеере Spotify часто даёт только 30-секундные отрывки. Включи музыку в самом Spotify и открой трекер: Spotify обычно продолжает играть в фоне и на бесплатном плане, с рекламой.')}</p>
+          <p class="small"><b>${T('Экран не гаснет.')}</b> ${T('Пока идёт тренировка или играет музыка, трекер не даёт экрану погаснуть (переключатель — в окне «Музыка»). На iPhone с экрана «Домой» это работает с iOS 18.4.')}</p>
+          <p class="small"><b>${T('Обновление iOS.')}</b> ${T('Версия: Настройки → Основные → Об этом устройстве. Обновить: Настройки → Основные → Обновление ПО.')}</p>
+          <p class="small"><b>${T('Интернет.')}</b> ${T('Тренировки работают без сети, плеер — нет. Ссылка хранится только на этом телефоне.')}</p>
+        </details>
+        <details class="info"><summary>${T('Программы турника: что выбрать')}</summary>
+          <p class="small"><b>${T('Лесенка')}</b> ${T('— универсальна, подходит при любом максимуме, 3 дня в неделю. Хорошо сочетается с 5/3/1.')}</p>
+          <p class="small"><b>RFPP</b> ${T('— 30 дней почти ежедневно; для максимума до ~15–20. При большем максимуме объём становится чрезмерным.')}</p>
+          <p class="small"><b>Armstrong</b> ${T('— только подтягивания, 5 дней в неделю. Много объёма: вместе с 5/3/1 следи за локтями и плечами.')}</p>
+          <p class="small"><b>${T('Сила: 3×3 + максимум')}</b> ${T('— когда без веса выходит 12+ подтягиваний (15+ на брусьях) или максимум перестал расти. Тяжелее, меньше повторов.')}</p>
+          <p class="small"><b>${T('Сила: 5×5 с весом')}</b> ${T('— тот же принцип, вес легче и больше объёма. Хороший первый шаг в работу с весом.')}</p>
+          <p class="xs muted">${T('Это практики тренеров, а не результаты клинических исследований. Боль в суставе — сигнал снизить объём.')}</p>
+        </details>
+        ${BAR_ONLY ? `<a class="btn block" href="./">${T('Открыть полный трекер (5/3/1 + турник)')}</a>` : `<a class="btn block" href="./?app=bar">${T('Отдельное приложение «Турник и брусья»')}</a><p class="xs muted">${T('Можно поставить на экран «Домой» отдельной иконкой или дать ссылку тем, кому нужна только программа турника. Данные на одном телефоне общие.')}</p>`}
+      </details>
+      ${BAR_ONLY ? '' : `<details class="card drawer-sec"><summary>${T('О программе и источниках')}</summary>
+      <div class="about-card">
+        <p class="small">${T('5/3/1 — система Джима Вендлера: веса от тренировочного максимума (TM ≈ 90% от максимума на 1 повтор), три недели нагрузки и неделя разгрузки. После каждого блока TM растёт: жимы +2,5 кг, присед и становая +5 кг.')}</p>
+        <p class="small">${T('5×5 — классическая схема Билла Старра: 5 подходов по 5. Здесь 80–85% TM (≈ 72–77% от максимума): больше объёма, веса легче.')}</p>
+        <p class="small">${T('3×3 — тяжёлые подходы по 3 повтора: 87,5–92,5% TM (≈ 79–83% от максимума). Меньше объёма, больше веса.')}</p>
+        <p class="small">${T('Разминка и растяжка: сначала лёгкое кардио и динамические движения, долгая статическая растяжка — после тренировки, а не перед тяжёлыми подходами.')}</p>
+        <p class="small">${T('Что говорят исследования: тяжёлые веса растят силу лучше лёгких; волны и разгрузка (периодизация) дают больше силы, чем одинаковая нагрузка каждую неделю; у тренированных схема 7×3 подняла жим лёжа сильнее, чем 3×10 при том же объёме.')}</p>
+        <details class="info"><summary>${T('Источники')}</summary><ol class="xs sources" dir="ltr">
+          <li>Wendler J. <i>5/3/1: The Simplest and Most Effective Training System for Raw Strength</i>, 2nd ed. 2011; <i>5/3/1 Forever</i>, 2017.</li>
+          <li>Starr B. <i>The Strongest Shall Survive: Strength Training for Football</i>. 1976.</li>
+          <li>Schoenfeld BJ, Grgic J, Ogborn D, Krieger JW. Strength and hypertrophy adaptations between low- vs. high-load resistance training: a systematic review and meta-analysis. <i>J Strength Cond Res</i>. 2017;31(12):3508–3523. PMID 28834797.</li>
+          <li>Williams TD, Tolusso DV, Fedewa MV, Esco MR. Comparison of periodized and non-periodized resistance training on maximal strength: a meta-analysis. <i>Sports Med</i>. 2017;47(10):2083–2100. PMID 28497285.</li>
+          <li>Schoenfeld BJ, Ratamess NA, Peterson MD, et al. Effects of different volume-equated resistance training loading strategies on muscular adaptations in well-trained men. <i>J Strength Cond Res</i>. 2014;28(10):2909–2918. PMID 24714538.</li>
+          <li>Fradkin AJ, Zazryn TR, Smoliga JM. Effects of warming-up on physical performance: a systematic review with meta-analysis. <i>J Strength Cond Res</i>. 2010;24(1):140–148. PMID 19996770.</li>
+          <li>Behm DG, Chaouachi A. A review of the acute effects of static and dynamic stretching on performance. <i>Eur J Appl Physiol</i>. 2011;111(11):2633–2651. PMID 21373870.</li>
+          <li>Behm DG, Blazevich AJ, Kay AD, McHugh M. Acute effects of muscle stretching on physical performance, range of motion, and injury incidence in healthy active individuals: a systematic review. <i>Appl Physiol Nutr Metab</i>. 2016;41(1):1–11. PMID 26642915.</li>
+          <li>Garber CE, Blissmer B, Deschenes MR, et al. ACSM position stand: quantity and quality of exercise for developing and maintaining cardiorespiratory, musculoskeletal, and neuromotor fitness in apparently healthy adults. <i>Med Sci Sports Exerc</i>. 2011;43(7):1334–1359. PMID 21694556.</li>
+          <li>American College of Sports Medicine. Progression models in resistance training for healthy adults. <i>Med Sci Sports Exerc</i>. 2009;41(3):687–708.</li>
+        </ol></details>
+        <p class="xs muted">${T('Проценты 5×5 и 3×3 и правила при боли — настройки этого трекера на основе этих источников, а не копия конкретного исследования.')}</p>
+      </div>
+      </details>`}
+      <details class="card drawer-sec"><summary>${T('Правовая информация')}</summary>
+      <div class="disclaimer-full"><h3>${T('Ответственность и здоровье')}</h3>
+        <p class="small">${T('Трекер — инструмент для планирования, а не медицинская или тренерская консультация. Ты тренируешься по своему решению и под свою ответственность.')}</p>
+        <p class="small">${T('Перед началом программы посоветуйся с врачом, особенно при болезнях сердца, давлении, травмах, беременности или приёме лекарств.')}</p>
+        <p class="small">${T('Прекрати тренировку и обратись за помощью при боли в груди, одышке, головокружении, острой или нарастающей боли, онемении или слабости.')}</p>
+        <p class="small">${T('Правила при боли в трекере только снижают нагрузку. Они не ставят диагноз и не заменяют осмотр.')}</p>
+      </div>
+        <p class="small">${T('Данные тренировок хранятся только на этом телефоне и никуда не отправляются.')}</p>
+        <a class="btn block" href="privacy.html?lang=${LANG}" target="_blank" rel="noopener">${T('Политика конфиденциальности')}</a>
+      </details>
+      <details class="card drawer-sec"><summary>${T('Поделиться приложением')}</summary>
+        <p class="small muted">${T('Ссылка на страницу: что это за приложение, как установить на iPhone и Android и как пользоваться. Данные у каждого свои, на его телефоне.')}</p>
+        <a class="btn block" href="${esc(shareUrl())}" target="_blank" rel="noopener">${T('Открыть страницу')}</a>
+        <button class="btn primary block" data-action="share-copy">${T('Скопировать ссылку')}</button>
+      </details>
+      <details class="card drawer-sec"><summary>${T('Отзыв')}</summary>
+        <p class="small muted">${T('Что неудобно, чего не хватает, что лишнее — помогает улучшить приложение.')}</p>
+        <div class="stars" role="group" aria-label="${T('Оценка')}">${stars}</div>
+        ${ta('minus', T('Недостатки / что мешает'), T('например: долго искать кнопку…'))}
+        ${ta('add', T('Что добавить'), T('упражнение, функция, график…'))}
+        ${ta('remove', T('Что убрать или упростить'), '')}
+        <button class="btn primary block" data-action="fb-send">${FEEDBACK.formUrl ? T('Отправить отзыв') : T('Поделиться отзывом')}</button>
+        <button class="btn block" data-action="fb-copy">${T('Скопировать текст')}</button>
+        <p class="xs muted">${T('Без имени и данных тренировок — только то, что ты написал, версия и тип устройства.')}</p>
+      </details>
+      <details class="card drawer-sec"><summary>${T('О приложении')}</summary>
+        <dl class="about-app">
+          <dt>${T('Приложение')}</dt><dd>${BAR_ONLY ? T('Турник и брусья') : 'LiftUp-BellyDown'}</dd>
+          <dt>${T('Разработчик')}</dt><dd dir="ltr">Alexander's Lab</dd>
+          <dt>${T('Версия')}</dt><dd dir="ltr">${APP_VERSION}</dd>
+        </dl>
+        <p class="xs muted">${T('Трекер силовых тренировок: 5/3/1, турник и брусья, статика и гири. Работает без интернета.')}</p>
+      </details>`;
+    if (was) { body.querySelectorAll('details').forEach((d, i) => { if (i < was.length) d.open = was[i]; }); if (dr) dr.scrollTop = top; }
   }
 
   function renderSession() {
@@ -4191,7 +4260,8 @@
     if (state.tab === 'bar') renderBar();
     if (state.tab === 'iso') renderIso();
     if (state.tab === 'kb') renderKb();
-    if (state.tab === 'more') renderMore();
+    if (state.tab === 'more') renderSettings();
+    if (drawerOpen) renderDrawer();
     renderSession();
     if (state.rest && !restTick) drawRest(); else if (!state.rest && $('rest-bar')) $('rest-bar').hidden = true;
     mpLayout(); mpWake();
@@ -4208,6 +4278,17 @@
     return s[part][key];
   }
 
+  // v10.21: боковое меню ☰ (справка, правовое, о приложении). Открывается с начала строки: слева, а в иврите и арабском справа.
+  let drawerOpen = false;
+  function drawer(open) {
+    const w = $('drawer-wrap'), b = $('menu-btn'); if (!w) return;
+    drawerOpen = !!open; w.hidden = !open; if (b) b.setAttribute('aria-expanded', String(!!open));
+    document.documentElement.classList.toggle('drawer-open', !!open);
+    if (open) { renderDrawer(); const d = $('drawer'); if (d) { d.scrollTop = 0; d.focus({ preventScroll: true }); } }
+    else if (b) b.focus();
+  }
+  document.addEventListener('click', e => { if (drawerOpen && e.target.id === 'drawer-wrap') drawer(false); });
+  document.addEventListener('keydown', e => { if (drawerOpen && e.key === 'Escape') { e.stopPropagation(); drawer(false); } });
   function langMenu(open, focusBtn) {
     const m = $('lang-menu'), b = $('lang-btn'); if (!m || !b) return;
     m.hidden = !open; b.setAttribute('aria-expanded', String(open));
@@ -4223,6 +4304,7 @@
   document.addEventListener('click', e => {
     unlockAudio();
     const tab = e.target.closest('[data-tab]');
+    if (tab && drawerOpen) drawer(false);
     if (tab) { state.tab = tab.dataset.tab; if (tab.dataset.bw && BW_EX[tab.dataset.bw]) { state.bw.active = tab.dataset.bw; state.ui.bwTest = false; } save(); render(); window.scrollTo(0, 0); return; }
     if (e.target.closest('#toast-action')) { const h = toastHandler; $('toast').classList.remove('show'); toastHandler = null; if (h) h(); return; }
     const el = e.target.closest('[data-action]');
@@ -4258,7 +4340,7 @@
       case 'body-del': if (!confirm(T('Удалить этот замер?'))) return; state.body.logs = state.body.logs.filter(x => String(x.t) !== String(el.dataset.id)); break;
       case 'stall-dismiss': if (!state.stall || !state.stall[id]) return; state.stall[id].dismissed = true; toast(T('TM оставили. Без роста в конце блока, пока «+» не выйдет.')); break;
       case 'warm-go': { const list = warmList(); openFlow({ kind: 'warm', list, i: 0, left: 0, run: false, round: 1, skipped: skippedAreas(Object.keys(WARM_MOVES), WARM_MOVES) }); return; }
-      case 'warm-skip': state.warm.on = today(); state.warm.status = 'skip'; save(); render(); toast(T('Разминка пропущена. Напоминание можно выключить в «Ещё».')); return;
+      case 'warm-skip': state.warm.on = today(); state.warm.status = 'skip'; save(); render(); toast(T('Разминка пропущена. Напоминание можно выключить в «Настройках».')); return;
       case 'flow-close': if (flow && flow.kind === 'warm' && flow.i > 0) { state.warm.on = today(); state.warm.status = 'done'; save(); render(); } closeFlow(); return;
       case 'wf-run': if (!flow) return; flowRun(!flow.run); renderFlow(); return;
       case 'wf-next': if (!flow) return; flowNext(false); return;
@@ -4345,7 +4427,7 @@
       }
       case 'gear-reset': state.gear = clone(DEFAULTS.gear); save(); render(); toast(T('Гриф 20 кг и все блины без ограничений')); return;
       case 'setup-save': return setupSave();
-      case 'setup-skip': state.setupDone = true; state.ui.setup = {}; save(); render(); toast(T('Оставил стандартные веса. Ввести максимумы можно в «Ещё».')); return;
+      case 'setup-skip': state.setupDone = true; state.ui.setup = {}; save(); render(); toast(T('Оставил стандартные веса. Ввести максимумы можно в «Настройках».')); return;
       case 'setup-pct': if (TM_PCTS.includes(Number(id))) state.ui.setup.pct = Number(id); break;
       case 'setup-open': {
         state.tab = 'more'; save(); render();
@@ -4418,7 +4500,9 @@
       case 'mp-resume': mpResume(); return;
       case 'mp-close': mpClose(); return;
       case 'mp-move': state.music.corner = MP_CORNERS[(MP_CORNERS.indexOf(state.music.corner) + 1) % 4]; save(); mpLayout(); return;
-      case 'lang': if (!LANGS[el.dataset.lang]) return; state.lang = el.dataset.lang; langMenu(false, true); save(); render(); if (techOpen) openTech(techOpen); if (flow) renderFlow(); return;
+      case 'menu': return drawer(!drawerOpen);
+      case 'menu-close': return drawer(false);
+      case 'lang': if (!LANGS[el.dataset.lang]) return; state.lang = el.dataset.lang; langMenu(false, !!el.closest('#lang-menu')); save(); render(); if (techOpen) openTech(techOpen); if (flow) renderFlow(); return;
       case 'tech': return openTech(id);
       case 'tech-close': return closeTech();
       case 'bw-set-max': case 'bw-test-save': {
@@ -4712,7 +4796,7 @@
   }
 
   // v10.19: телефон сменил тему (например, вечером) — в режиме «Авто» трекер меняется сразу
-  if (themeMq) { const onScheme = () => { if (state.theme === 'auto') { applyTheme(); if (state.tab === 'more') renderMore(); } }; if (themeMq.addEventListener) themeMq.addEventListener('change', onScheme); else if (themeMq.addListener) themeMq.addListener(onScheme); }
+  if (themeMq) { const onScheme = () => { if (state.theme === 'auto') { applyTheme(); if (state.tab === 'more') renderSettings(); } }; if (themeMq.addEventListener) themeMq.addEventListener('change', onScheme); else if (themeMq.addListener) themeMq.addListener(onScheme); }
 
   /* Старт */
   if (BAR_ONLY && !['bar', 'progress', 'more'].includes(state.tab)) state.tab = 'bar';

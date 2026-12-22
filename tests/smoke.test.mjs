@@ -217,7 +217,7 @@ if (vge('10.1')) {
   click(w, d.querySelector('[data-action="lang"][data-lang="ru"]'));
   ok(/color-scheme:\s*light;/.test(html) && !/prefers-color-scheme: dark\)\s*\{\s*:root/.test(html), 'тема всегда светлая');
   // v10.12: шестая вкладка «Статика»
-  const nTabs = vge('10.20') ? 7 : vge('10.12') ? 6 : 5;
+  const nTabs = vge('10.21') ? 6 : vge('10.20') ? 7 : vge('10.12') ? 6 : 5;
   ok($$(d, '.tabbar [data-tab]').length === nTabs, nTabs + ' вкладок: ' + $$(d, '.tabbar [data-tab]').map(b => b.textContent.trim()).join(', '));
   ok(d.querySelector('.tabbar [data-tab="bar"] span').textContent === 'Турник', 'вкладка «Турник»');
   ok(d.querySelector('#title .wk-big').textContent === '1', 'крупный номер недели');
@@ -328,9 +328,10 @@ if (vge('10.3')) {
   click(w, d.querySelector('[data-action="finish"]'));
   ok(!tr.state.session, 'тренировка 3×3 завершена');
   tr.state.scheme = '531';
-  // «Ещё»: о программе и ответственность
+  // о программе и ответственность: с v10.21 в боковом меню ☰, до этого — во вкладке «Ещё»
   click(w, d.querySelector('[data-tab="more"]'));
-  const more = d.querySelector('[data-panel="more"]');
+  if (vge('10.21')) click(w, d.getElementById('menu-btn'));
+  const more = vge('10.21') ? d.getElementById('drawer') : d.querySelector('[data-panel="more"]');
   ok(!!more.querySelector('.about-card') && /PMID 28834797/.test(more.textContent) && /PMID 28497285/.test(more.textContent) && /PMID 24714538/.test(more.textContent), 'о программе: источники с PMID');
   ok(/под свою ответственность/.test(more.querySelector('.disclaimer-full').textContent) && /врач/.test(more.querySelector('.disclaimer-full').textContent), 'оговорка об ответственности и враче');
   // переводы: на всех экранах нет непереведённых строк
@@ -341,10 +342,11 @@ if (vge('10.3')) {
     for (const k of ['shoulder', 'back', 'knee', 'elbow', 'wrist']) { click(w, d.querySelector('[data-tab="today"]')); click(w, d.querySelector('[data-action="r-open"]')); click(w, d.querySelector(`[data-action="r-pain-area"][data-id="${k}"]`)); }
     for (const sch of ['5x5', '3x3', '531']) { click(w, d.querySelector('[data-tab="plan"]')); click(w, d.querySelector(`[data-action="scheme"][data-id="${sch}"]`)); }
     click(w, d.querySelector('[data-tab="more"]'));
+    if (vge('10.21')) { click(w, d.getElementById('menu-btn')); click(w, d.querySelector('[data-action="menu-close"]')); }
     tr.blockProgression(4);
     const miss = [...new Set(tr.MISS)];
     ok(miss.length === 0, `${l}: всё переведено: ${miss.join(' | ')}`);
-    ok(!/[А-Яа-яЁё]/.test(d.querySelector('[data-panel="more"] .about-card').textContent.replace(/<[^>]+>/g, '')), `${l}: «О программе» без русского текста`);
+    ok(!/[А-Яа-яЁё]/.test(d.querySelector(vge('10.21') ? '#drawer .about-card' : '[data-panel="more"] .about-card').textContent.replace(/<[^>]+>/g, '')), `${l}: «О программе» без русского текста`);
   }
   ok(d.documentElement.dir === 'rtl', 'арабский: RTL');
   ok(errors.length === 0, 'v10.3: нет ошибок JS: ' + errors.join(' | '));
@@ -357,6 +359,7 @@ if (vge('10.3')) {
   // приложение «Турник»: оговорка есть, раздела о 5/3/1 нет
   const b = boot('?app=bar');
   click(b.w, b.d.querySelector('[data-tab="more"]'));
+  if (vge('10.21')) click(b.w, b.d.getElementById('menu-btn'));
   ok(!!b.d.querySelector('.disclaimer-full') && !b.d.querySelector('.about-card'), '«Турник»: оговорка есть, раздела о 5/3/1 нет');
   ok(b.errors.length === 0, '«Турник»: нет ошибок JS: ' + b.errors.join(' | '));
   b.w.close();
@@ -690,8 +693,9 @@ console.log('12. v10.5: украинский и глобус');
   click(w, d.querySelector('[data-action="finish"]'));
   await tick();
   ok(!tr.wakeLock, 'тренировка завершена: экран отпущен');
-  // помощь
+  // помощь (с v10.21 — в боковом меню ☰)
   click(w, d.querySelector('[data-tab="more"]'));
+  if (vge('10.21')) click(w, d.getElementById('menu-btn'));
   const help = [...d.querySelectorAll('details.info')].find(x => /Музыка на тренировке/.test(x.querySelector('summary').textContent));
   ok(help && /YouTube Music/.test(help.textContent) && /Spotify/.test(help.textContent) && /iOS 18\.4/.test(help.textContent) && /Обновление ПО/.test(help.textContent), 'помощь: YouTube Music, Spotify, iOS 18.4 и где обновить');
   // переводы
@@ -699,6 +703,7 @@ console.log('12. v10.5: украинский и глобус');
     click(w, d.getElementById('lang-btn')); click(w, d.querySelector(`[data-action="lang"][data-lang="${lang}"]`));
     tr.MISS.clear();
     click(w, d.querySelector('[data-tab="more"]'));
+    if (vge('10.21')) { click(w, d.getElementById('menu-btn')); click(w, d.querySelector('[data-action="menu-close"]')); }
     click(w, d.getElementById('music-btn'));
     d.getElementById('mp-url').value = 'x'; d.getElementById('mp-url').dispatchEvent(new w.Event('input'));
     d.getElementById('mp-url').value = ''; d.getElementById('mp-url').dispatchEvent(new w.Event('input'));
@@ -1017,7 +1022,7 @@ if (vge('10.12')) {
   w.close();
   // отдельное приложение «Турник»: вкладка тоже есть
   const b = boot('?app=bar'); click(b.w, b.d.querySelector('[data-tab="iso"]'));
-  ok(b.d.getElementById('panel-iso').textContent.length > 100 && b.d.querySelector('.tabbar .inner').querySelectorAll('.tab:not([hidden])').length === 5, '«Турник»: вкладка «Статика» есть, всего 5 вкладок');
+  ok(b.d.getElementById('panel-iso').textContent.length > 100 && b.d.querySelector('.tabbar .inner').querySelectorAll('.tab:not([hidden])').length === (vge('10.21') ? 4 : 5), '«Турник»: вкладка «Статика» есть, всего ' + (vge('10.21') ? 4 : 5) + ' вкладок');
   ok(b.errors.length === 0, '«Турник»: нет ошибок JS');
   b.w.close();
 }
@@ -1609,6 +1614,94 @@ if (vge('10.20')) {
   const bar = boot('?app=bar', { 'silovoy-kontur-v5': JSON.stringify(st0) });
   ok(!bar.d.querySelector('.tabbar [data-tab="kb"]') && bar.errors.length === 0, 'в приложении «Турник» вкладки гирь нет');
   bar.w.close();
+}
+
+if (vge('10.21')) {
+  console.log('v10.21. Боковое меню ☰ и экран «Настройки» ⚙');
+  const st0 = { version: 9, setupDone: true, scheme: '531', week: 1, cycle: 1, workout: 'A', tm: { squat: 110, bench: 80, deadlift: 140, press: 50 }, logs: [], tab: 'more', disclaimerAt: 1, nameAsked: true, body: { remind: false }, lang: 'ru' };
+  const { w, d, errors } = boot('', { 'silovoy-kontur-v5': JSON.stringify(st0) });
+  const tr = w.__tracker;
+  const c = s => click(w, d.querySelector(s));
+  // нижняя панель: только тренировки, «Ещё» нет
+  ok(!d.querySelector('.tabbar [data-tab="more"]') && $$(d, '.tabbar [data-tab]').length === 6, 'в нижней панели нет «Ещё», 6 вкладок тренировок');
+  // шапка: ☰ первой кнопкой строки (в начале: слева, а в RTL справа), ⚙ среди кнопок в конце
+  const row = d.querySelector('.top-row');
+  ok(row.firstElementChild && row.firstElementChild.id === 'menu-btn', '☰ — первый элемент строки шапки');
+  ok(!!d.querySelector('.top-tools #settings-btn[data-tab="more"]'), '⚙ в кнопках шапки');
+  // сохранённая вкладка 'more' открывает «Настройки»
+  const set = d.getElementById('panel-more');
+  ok(!set.hidden && /Настройки/.test(set.querySelector('.screen-h').textContent), 'старая вкладка «Ещё» → экран «Настройки»');
+  ok(d.getElementById('settings-btn').getAttribute('aria-current') === 'page', '⚙ отмечена текущей');
+  for (const id of ['programs-card', 'setup-max', 'gear-settings', 'kb-settings', 'iso-settings', 'theme-settings', 'lang-settings', 'backup-card', 'reset-card'])
+    ok(!!set.querySelector('#' + id), 'в «Настройках» есть ' + id);
+  ok(!!set.querySelector('.prefs-card') && !!set.querySelector('[data-action="export"]') && !!set.querySelector('[data-action="import"]') && !!set.querySelector('[data-action="reset"]'), 'в «Настройках»: имя и напоминания, экспорт, импорт, удаление');
+  ok(!set.querySelector('.about-card') && !set.querySelector('.disclaimer-full') && !set.querySelector('[data-action="fb-send"]') && !set.querySelector('[data-action="share-copy"]'), 'справки, правового и отзыва в «Настройках» нет');
+  // выбор программы в «Настройках»
+  c('#programs-card [data-action="scheme"][data-id="3x3"]');
+  ok(tr.state.scheme === '3x3' && d.querySelector('#programs-card [data-id="3x3"]').getAttribute('aria-pressed') === 'true', '«Программы»: схема 3×3 выбирается');
+  c('#programs-card [data-action="scheme"][data-id="531"]');
+  c('#programs-card [data-action="bw-go"][data-id="dips"]');
+  ok(tr.state.tab === 'bar' && tr.state.bw.active === 'dips', '«Программы»: «Открыть» ведёт в турник на брусья');
+  c('#settings-btn');
+  // язык в «Настройках»
+  ok($$(d, '#lang-settings [data-action="lang"]').length === 5, '«Язык»: пять языков');
+  c('#lang-settings [data-lang="he"]');
+  ok(tr.state.lang === 'he' && d.documentElement.dir === 'rtl' && d.getElementById('lang-menu').hidden, 'иврит из «Настроек»: RTL, список в шапке закрыт');
+  ok(/גיבוי ושמירת המידע/.test(d.querySelector('#backup-card h3').textContent), 'иврит: «גיבוי ושמירת המידע»');
+  c('#lang-settings [data-lang="ru"]');
+  // боковое меню
+  const wrap = d.getElementById('drawer-wrap'), mb = d.getElementById('menu-btn');
+  ok(wrap.hidden && mb.getAttribute('aria-expanded') === 'false', 'меню закрыто при запуске');
+  c('#menu-btn');
+  const dr = d.getElementById('drawer');
+  ok(!wrap.hidden && mb.getAttribute('aria-expanded') === 'true' && dr.getAttribute('role') === 'dialog', '☰ открывает боковое меню');
+  const t = dr.textContent;
+  ok(/Установка/.test(t) && /Как пользоваться/.test(t) && /Музыка на тренировке/.test(t) && /Программы турника/.test(t) && !!dr.querySelector('a[href="./?app=bar"]'), 'меню: помощь, установка, музыка, программы турника, отдельное приложение');
+  ok(!!dr.querySelector('.about-card') && !!dr.querySelector('.disclaimer-full') && !!dr.querySelector('a[href^="privacy.html"]'), 'меню: о программе, ответственность, политика конфиденциальности');
+  ok(/Alexander's Lab/.test(dr.querySelector('.about-app').textContent) && dr.querySelector('.about-app').textContent.includes(ver), 'меню: разработчик Alexander\'s Lab и версия');
+  ok(!!dr.querySelector('[data-action="fb-send"]') && !!dr.querySelector('[data-action="share-copy"]'), 'меню: отзыв и «Поделиться»');
+  ok(!dr.querySelector('[data-action="export"]') && !dr.querySelector('[data-action="theme"]'), 'настроек в меню нет');
+  // ★ в отзыве не сворачивает раздел
+  const fbSec = [...dr.querySelectorAll('details.drawer-sec')].find(x => x.querySelector('[data-action="fb-send"]'));
+  fbSec.open = true; c('#drawer [data-action="fb-rate"][data-n="4"]');
+  const fbSec2 = [...d.querySelectorAll('#drawer details.drawer-sec')].find(x => x.querySelector('[data-action="fb-send"]'));
+  ok(tr.state.ui.fb.rating === 4 && fbSec2.open, 'оценка ★ сохраняется, раздел «Отзыв» остаётся открытым');
+  // закрытие: Escape, фон, крестик, переход на вкладку
+  d.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  ok(wrap.hidden && mb.getAttribute('aria-expanded') === 'false', 'Escape закрывает меню');
+  c('#menu-btn'); click(w, wrap);
+  ok(wrap.hidden, 'нажатие на фон закрывает меню');
+  c('#menu-btn'); c('#drawer [data-action="menu-close"]');
+  ok(wrap.hidden, '× закрывает меню');
+  c('#menu-btn'); c('.tabbar [data-tab="plan"]');
+  ok(wrap.hidden && tr.state.tab === 'plan', 'переход на вкладку закрывает меню');
+  // ссылки «в Настройках» вместо «в Ещё»
+  c('#settings-btn'); c('#menu-btn'); for (const x of d.querySelectorAll('#drawer details')) x.open = true;
+  ok(!/«Ещё»|Ещё/.test(d.querySelector('.app').textContent + d.getElementById('drawer').textContent + d.querySelector('.tabbar').textContent), 'на экранах, в меню и в нижней панели не осталось «Ещё»');
+  c('#drawer [data-action="menu-close"]');
+  // переводы меню и настроек
+  for (const lang of ['uk', 'en', 'he', 'ar']) {
+    click(w, d.getElementById('lang-btn')); c(`#lang-menu [data-lang="${lang}"]`);
+    tr.MISS.clear();
+    c('#settings-btn'); c('#menu-btn');
+    for (const x of d.querySelectorAll('#drawer details')) x.open = true;
+    const lst = d.getElementById('lang-settings'); const lstTxt = lst ? lst.textContent : '';
+    const txt = d.getElementById('panel-more').textContent.replace(lstTxt, '') + d.getElementById('drawer').textContent + mb.getAttribute('aria-label') + d.getElementById('settings-btn').getAttribute('aria-label');
+    ok(tr.MISS.size === 0, `${lang}: меню и настройки переведены: ` + [...tr.MISS].join(' | '));
+    ok(lang === 'uk' ? !/[ыэъёЫЭЪЁ]/.test(txt) : !/[а-яА-ЯёЁ]/.test(txt.replace(/LiftUp-BellyDown|Alexander's Lab/g, '')), `${lang}: меню и настройки без русского текста: ${(txt.match(/\S*[а-яА-ЯёЁ]\S*/g) || []).slice(0, 5).join(' ')}`);
+    c('#drawer [data-action="menu-close"]');
+  }
+  click(w, d.getElementById('lang-btn')); c('#lang-menu [data-lang="ru"]');
+  ok(errors.length === 0, 'v10.21: нет ошибок JS: ' + errors.join(' | '));
+  w.close();
+  // отдельное приложение «Турник»
+  const b = boot('?app=bar', { 'silovoy-kontur-v5': JSON.stringify(st0) });
+  click(b.w, b.d.getElementById('settings-btn'));
+  ok(!b.d.querySelector('#programs-card [data-action="scheme"]') && !!b.d.querySelector('#programs-card [data-action="bw-go"]') && !b.d.querySelector('.prefs-card'), '«Турник»: в «Программах» только турник, имени и разминки нет');
+  click(b.w, b.d.getElementById('menu-btn'));
+  ok(!!b.d.querySelector('#drawer .disclaimer-full') && !b.d.querySelector('#drawer .about-card') && /Турник и брусья/.test(b.d.querySelector('#drawer .about-app').textContent), '«Турник»: в меню оговорка и имя приложения, без 5/3/1');
+  ok(b.errors.length === 0, '«Турник» v10.21: нет ошибок JS: ' + b.errors.join(' | '));
+  b.w.close();
 }
 
 console.log(`\n${passes} проверок прошло, ${failures} не прошло`);
