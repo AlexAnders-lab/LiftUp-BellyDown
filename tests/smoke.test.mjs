@@ -1776,5 +1776,89 @@ if (vge('10.23')) {
   b.w.close();
 }
 
+if (vge('10.24')) {
+  console.log('v10.24. Вертикальная панель плеера: свои кнопки');
+  const { w, d, errors } = boot('', { 'silovoy-kontur-v5': JSON.stringify({ version: 9, setupDone: true, disclaimerAt: 1, nameAsked: true, lang: 'ru', body: { remind: false } }) });
+  const tr = w.__tracker;
+  const tick = () => new Promise(r => setTimeout(r, 0));
+  const calls = [];
+  w.YT = { Player: class { constructor(id, o) { this.o = o; this.log = []; this.t = 50; this.s = -1; calls.push(this); setTimeout(() => o.events.onReady({ target: this }), 0); }
+    playVideo() { this.log.push('play'); this.s = 1; } pauseVideo() { this.log.push('pause'); this.s = 2; } nextVideo() { this.log.push('next'); } destroy() { this.log.push('destroy'); }
+    getCurrentTime() { return this.t; } seekTo(t) { this.log.push('seek:' + t); this.t = t; } getPlayerState() { return this.s; }
+    getVideoUrl() { return 'https://www.youtube.com/watch?v=abcdefghijk'; } getVideoData() { return { title: '<b>Песня</b>' }; } } };
+  const ctr = d.getElementById('mp-ctr');
+  ok(ctr && ctr.closest('#mp') && ctr.getAttribute('dir') === 'ltr', 'панель кнопок внутри окошка, под видео; кнопки не зеркалятся');
+  ok(['mp-rw', 'mp-pp', 'mp-ff', 'mp-next', 'mp-like', 'mp-spotify'].every(x => ctr.querySelector(`[data-action="${x}"]`)), 'шесть кнопок: ⏪ ⏯ ⏩ ⏭ ❤ Spotify');
+  ok(/\.mp-ctr \{[^}]*repeat\(3, 1fr\)/.test(html) && /\.mp-ctr button, \.mp-ctr a \{[^}]*height: 52px/.test(html), 'CSS: два ряда по три, кнопки высотой 52 px');
+  ok(/\.mp-frame \{ width: 200px; height: 200px/.test(html), 'видео по-прежнему 200×200');
+  // трек без плейлиста: «следующий» неактивен
+  d.getElementById('music-btn').dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
+  d.getElementById('mp-url').value = 'https://youtu.be/dQw4w9WgXcQ';
+  d.getElementById('mp-form').dispatchEvent(new w.Event('submit', { cancelable: true, bubbles: true }));
+  await tick(); await tick();
+  ok(d.getElementById('mp-next').disabled, 'один трек: кнопка «следующий» неактивна');
+  const p1 = calls[0];
+  ok(typeof p1.o.events.onStateChange === 'function', 'плеер сообщает о паузе и игре');
+  click(w, d.querySelector('[data-action="mp-close"]')); await tick();
+  // плейлист
+  click(w, d.getElementById('music-btn'));
+  d.getElementById('mp-url').value = 'https://music.youtube.com/watch?v=dQw4w9WgXcQ&list=RDAMVMdQw4w9WgXcQ';
+  d.getElementById('mp-form').dispatchEvent(new w.Event('submit', { cancelable: true, bubbles: true }));
+  await tick(); await tick();
+  const pl = calls.at(-1);
+  pl.o.events.onStateChange({ data: 1 });
+  ok(!d.getElementById('mp-next').disabled, 'плейлист: «следующий» активна');
+  ok(d.getElementById('mp-ti').textContent === '<b>Песня</b>' && !d.querySelector('#mp-ti b'), 'название трека от YouTube — только текст');
+  ok(d.getElementById('mp-pp').getAttribute('aria-label') === 'Пауза', 'играет: на ⏯ значок паузы');
+  click(w, d.querySelector('[data-action="mp-ff"]'));
+  ok(pl.log.at(-1) === 'seek:60', '⏩ +10 секунд');
+  click(w, d.querySelector('[data-action="mp-rw"]')); click(w, d.querySelector('[data-action="mp-rw"]'));
+  ok(pl.log.at(-1) === 'seek:40', '⏪ −10 секунд');
+  pl.t = 4; click(w, d.querySelector('[data-action="mp-rw"]'));
+  ok(pl.log.at(-1) === 'seek:0', '⏪ в начале трека не уходит ниже нуля');
+  click(w, d.querySelector('[data-action="mp-pp"]'));
+  ok(pl.log.at(-1) === 'pause' && d.getElementById('mp-pp').getAttribute('aria-label') === 'Играть', '⏯: пауза, значок меняется на «играть»');
+  click(w, d.querySelector('[data-action="mp-pp"]'));
+  ok(pl.log.at(-1) === 'play', '⏯: снова играет');
+  click(w, d.querySelector('[data-action="mp-next"]'));
+  ok(pl.log.at(-1) === 'next', '⏭: следующий трек плейлиста');
+  // ❤ и Spotify
+  w.addEventListener('click', e => { if (e.target.closest && e.target.closest('a[target="_blank"]')) e.preventDefault(); }); // jsdom не умеет открывать ссылки
+  const lk = d.getElementById('mp-like');
+  click(w, lk);
+  ok(lk.href === 'https://music.youtube.com/watch?v=abcdefghijk' && lk.target === '_blank' && /noopener/.test(lk.rel), '❤ открывает текущий трек в YouTube Music');
+  ok(pl.log.at(-1) === 'pause', '❤: уходим в другое приложение — пауза');
+  pl.getVideoUrl = () => 'https://evil.com/watch?v=zzzzzzzzzzz';
+  ok(tr.mpMusicUrl() === 'https://music.youtube.com/watch?v=dQw4w9WgXcQ', 'чужой адрес от плеера не попадает в ссылку');
+  const sp = d.getElementById('mp-spot');
+  ok(sp.href === 'https://open.spotify.com/' && sp.target === '_blank', 'Spotify: кнопка открывает приложение Spotify, не встраивается');
+  ok(!/open\.spotify\.com\/embed|spotify\.com\/embed/.test(html), 'плеер Spotify не встраивается');
+  // свернуть по-прежнему = пауза
+  click(w, d.querySelector('[data-action="mp-min"]'));
+  ok(pl.log.at(-1) === 'pause' && d.getElementById('mp').hidden, '«−» по-прежнему ставит на паузу');
+  click(w, d.getElementById('mp-bub'));
+  // помощь
+  click(w, d.getElementById('menu-btn'));
+  const help = [...d.querySelectorAll('details.info')].find(x => /Музыка на тренировке/.test(x.querySelector('summary').textContent));
+  ok(help && /YouTube Music, лайк/.test(help.textContent) && /«Пропустить»/.test(help.textContent), 'помощь: лайк в YouTube Music и кнопка «Пропустить» от YouTube');
+  click(w, d.querySelector('[data-action="menu-close"]'));
+  // переводы
+  const keys = ['Назад 10 секунд', 'Вперёд 10 секунд', 'Следующий трек', 'Лайк в YouTube Music', 'Открыть Spotify', '10 с', 'Кнопки плеера.', 'Лайк и Spotify.', 'Реклама.',
+    'Под видео: ⏪ и ⏩ перематывают на 10 секунд, ⏯ ставит на паузу и продолжает, ⏭ включает следующий трек плейлиста.',
+    '❤ открывает текущий трек в YouTube Music, лайк ставится там. Кнопка Spotify открывает приложение Spotify. Пока открыто другое приложение, музыка в трекере на паузе.',
+    'Кнопку «Пропустить» показывает сам YouTube внутри видео, когда реклама это разрешает. Своей кнопки у трекера нет: правила YouTube запрещают трогать рекламу.'];
+  for (const lang of ['uk', 'en', 'he', 'ar']) {
+    const dict = w.TRACKER_I18N[lang];
+    const m = keys.filter(k => !dict[k]);
+    ok(m.length === 0, `${lang}: панель плеера переведена: ` + m.join(' | '));
+    click(w, d.getElementById('lang-btn')); click(w, d.querySelector(`[data-action="lang"][data-lang="${lang}"]`));
+    const lab = [...ctr.querySelectorAll('[aria-label]')].map(x => x.getAttribute('aria-label')).join(' ') + ctr.textContent;
+    ok(lang === 'uk' || !/[а-яА-ЯёЁ]/.test(lab), `${lang}: кнопки панели без русского текста: ` + lab);
+  }
+  click(w, d.querySelector('[data-action="mp-close"]')); await tick();
+  ok(errors.length === 0, 'v10.24: нет ошибок JS: ' + errors.join(' | '));
+  w.close();
+}
+
 console.log(`\n${passes} проверок прошло, ${failures} не прошло`);
 process.exit(failures ? 1 : 0);
