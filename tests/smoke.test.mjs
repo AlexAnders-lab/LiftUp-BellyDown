@@ -1730,5 +1730,51 @@ if (vge('10.22')) {
   idom.window.close();
 }
 
+if (vge('10.23')) {
+  console.log('v10.23. Жим узким хватом в подсобных');
+  const mkSt = week => ({ version: 9, setupDone: true, scheme: '531', week, cycle: 1, workout: 'A', tm: { squat: 110, bench: 80, deadlift: 140, press: 50 }, logs: [], tab: 'today', disclaimerAt: 1, nameAsked: true, body: { remind: false }, lang: 'ru' });
+  const { w, d, errors } = boot('', { 'silovoy-kontur-v5': JSON.stringify(mkSt(1)) });
+  const tr = w.__tracker, a = tr.ASSISTS.cg_bench;
+  ok(a && a.day === 'A' && a.base === 'bench' && a.sets === 3 && a.reps === 8 && a.ramp > 0 && a.name === 'Жим узким хватом', 'жим узким хватом есть в подсобных дня A: 3×8, от TM жима лёжа, по нарастающей');
+  ok(a.waves.includes(1) && a.waves.includes(3) && !a.waves.includes(4), 'предлагается в неделях 1 и 3, в разгрузку нет');
+  ok(tr.rampLoad(a, 52.5, 0, 3) === 45 && tr.rampLoad(a, 52.5, 1, 3) === 47.5 && tr.rampLoad(a, 52.5, 2, 3) === 52.5, 'по нарастающей: 45 → 47,5 → 52,5 кг при плане 52,5');
+  ok(tr.rampLoad(a, 52.5, 0, 2) === 47.5 && tr.rampLoad(a, 52.5, 1, 2) === 52.5, 'два подхода: 47,5 → 52,5 кг');
+  ok(tr.rampLoad(tr.ASSISTS.pause_bench, 50, 0, 3) === 50, 'у остальных подсобных вес во всех подходах одинаковый');
+  click(w, d.querySelector('[data-tab="today"]'));
+  click(w, d.querySelector('[data-action="r-done"]'));
+  click(w, d.querySelector('[data-action="start"]'));
+  const btns = () => $$(d, '[data-action="a-done"][data-id="cg_bench"]');
+  ok(btns().length === 3, 'в тренировке A недели 1 жим узким хватом включён: 3 подхода');
+  const x = tr.assistSets('cg_bench');
+  ok(x.list.length === 3 && x.list[0].load < x.list[2].load && x.list.every((z, i) => !i || z.load >= x.list[i - 1].load) && x.list[2].load === x.plan.load, 'вес растёт от подхода к подходу, последний = план');
+  ok(x.list.every(z => z.reps === 8), 'цель 8 повторов');
+  const card = btns()[0].closest('.assist');
+  ok(/по нарастающей/.test(card.textContent) && card.textContent.includes(`${String(x.list[0].load).replace('.', ',')}`), 'на карточке «по нарастающей» и вес первого подхода');
+  ok(tr.techFor('cg_bench') === 'cg_bench' && tr.figFor('cg_bench') === 'bench' && tr.musFor('cg_bench') === 'cg_bench' && tr.MUS_LOAD.cg_bench.triceps === 4, 'техника своя, рисунок жима лёжа, в карте мышц главный — трицепс');
+  for (let i = 0; i < 3; i++) click(w, btns()[i]);
+  click(w, d.querySelector('[data-action="finish"]'));
+  const lg = tr.state.logs[0], la = lg && lg.assists.find(z => z.id === 'cg_bench');
+  ok(la && la.setList.length === 3 && la.setList[0].load < la.setList[2].load && la.setList.every(z => z.done), 'в журнале подходы с разным весом');
+  const pr = tr.state.assistProg.cg_bench;
+  ok(pr && pr.outcome === 'success' && pr.offset > 0, 'все 3×8 выполнены → в следующий раз +2,5 кг: ' + JSON.stringify(pr));
+  const miss = tr.evaluateAssist(a, null, { list: [{ reps: 8, done: true }, { reps: 8, done: true }, { reps: 5, done: true }], n: 3, load: 52.5, base: 53.2, f: 1, deload: false });
+  ok(miss && miss.outcome === 'miss' && miss.offset < 0, 'недобор → вес ниже');
+  ok(errors.length === 0, 'v10.23: нет ошибок JS: ' + errors.join(' | '));
+  const ruKeys = [a.name, a.cue, a.src, ...tr.TECH.cg_bench.cues, ...tr.TECH.cg_bench.errors, tr.TECH.cg_bench.safety, '· по нарастающей'];
+  for (const lang of ['uk', 'en', 'he', 'ar']) {
+    const dict = w.TRACKER_I18N[lang];
+    const m = ruKeys.filter(k => !dict[k]);
+    ok(m.length === 0, `${lang}: жим узким хватом переведён: ` + m.join(' | '));
+  }
+  w.close();
+  const b = boot('', { 'silovoy-kontur-v5': JSON.stringify(mkSt(2)) });
+  click(b.w, b.d.querySelector('[data-tab="today"]'));
+  click(b.w, b.d.querySelector('[data-action="r-done"]'));
+  click(b.w, b.d.querySelector('[data-action="start"]'));
+  ok(!b.d.querySelector('[data-action="a-done"][data-id="cg_bench"]'), 'неделя 2 (BBB): жим узким хватом не включён сам');
+  ok(b.errors.length === 0, 'v10.23 неделя 2: нет ошибок JS: ' + b.errors.join(' | '));
+  b.w.close();
+}
+
 console.log(`\n${passes} проверок прошло, ${failures} не прошло`);
 process.exit(failures ? 1 : 0);
