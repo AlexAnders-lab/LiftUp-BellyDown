@@ -882,7 +882,7 @@
 <div class="sheet-wrap" id="flow" hidden><div class="sheet flow" role="dialog" aria-modal="true" aria-labelledby="flow-title" id="flow-body"></div></div>
 <div class="sheet-wrap" id="sheet" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" id="sheet-body"></div></div>
 
-<script src="i18n.js?v=10.22"></script>
+<script src="i18n.js?v=10.23"></script>
 <script>
 (() => {
   'use strict';
@@ -986,6 +986,7 @@
     box: 'Присед на ящик / лавку (box squat) — практика Westside Barbell (Louie Simmons): там его делают на скорость с 50–60% от 1RM. Здесь силовой вариант 3×5 @ 60–65% TM — консервативная стартовая точка, дальше вес подстраивает авто-перерасчёт. Высота ящика — на уровне параллели или чуть выше.',
     rdl: 'Румынская тяга ≈ 70% от становой (FitnessVolt, соотношение). Биомеханика CD vs RDL: J Exerc Sci Fit 2018 (PMC6323186) — RDL меньше нагружает квадрицепс, акцент на задней цепи.',
     deficit: 'Rogacion et al. (2024): дефицит ~10 см при 70% 1RM обычной становой даёт наибольшие углы в голеностопе, колене, бедре и корпусе. Нагрузка 65% TM — практика.',
+    cgbench: 'Larsen, Gomo, van den Tillaar (2021, Front Sports Act Living, doi 10.3389/fspor.2020.637066): 1ПМ узким хватом ≈95% от среднего хвата (103,7 и 108,9 кг), трицепс работает больше, чем при широком хвате. Отсюда −5% к расчёту обычного жима. 2–3×8 с весом по нарастающей и 70–75% TM на последнем подходе — практика тренера, дальше вес подбирает авто-перерасчёт.',
     pdl: 'Паузная становая (пауза под коленом 1–2 с): ~90% от расчёта обычной становой — практика тренера.',
   };
   const ASSISTS = {
@@ -993,6 +994,8 @@
     pause_squat: { name: 'Паузный присед', cue: 'пауза 2 с внизу, без отскока', day: 'A', base: 'squat', ratio: .9, pct: { 1: .65, 2: .65, 3: .70, 4: .55 }, sets: 3, reps: 5, waves: [1, 3], src: SRC.psquat, level: 'ratio' },
     box_squat:   { name: 'Присед на ящик (box squat)', cue: 'сесть на ящик/лавку на уровне параллели, 1 с без расслабления, встать', day: 'A', base: 'squat', pct: { 1: .60, 2: .60, 3: .65, 4: .50 }, sets: 3, reps: 5, waves: [], src: SRC.box, level: 'coach' },
     pause_bench: { name: 'Паузный жим лёжа', cue: 'пауза 1–2 с на груди', day: 'A', base: 'bench', ratio: .9, pct: { 1: .65, 2: .65, 3: .70, 4: .55 }, sets: 3, reps: 5, waves: [1, 3], src: SRC.pbench, level: 'study' },
+    // v10.23: жим узким хватом — подходы по нарастающей (ramp), последний подход = вес по плану
+    cg_bench:    { name: 'Жим узким хватом', cue: 'хват на ширине плеч, локти ближе к корпусу; вес растёт от подхода к подходу', day: 'A', base: 'bench', ratio: .95, pct: { 1: .70, 2: .70, 3: .75, 4: .55 }, sets: 3, reps: 8, ramp: .075, waves: [1, 3], src: SRC.cgbench, level: 'study' },
     bbb_squat:   { name: 'BBB присед', cue: 'Boring But Big', day: 'A', base: 'squat', pct: { 1: .5, 2: .5, 3: .5, 4: .4 }, sets: 5, reps: 10, waves: [2], src: SRC.bbb, level: 'coach' },
     bbb_bench:   { name: 'BBB жим лёжа', cue: 'Boring But Big', day: 'A', base: 'bench', pct: { 1: .5, 2: .5, 3: .5, 4: .4 }, sets: 5, reps: 10, waves: [2], src: SRC.bbb, level: 'coach' },
     fsl_squat:   { name: 'FSL присед', cue: 'First Set Last', day: 'A', base: 'squat', fsl: true, sets: 5, reps: 5, waves: [], src: SRC.fsl, level: 'coach' },
@@ -1243,7 +1246,7 @@
     formUrl: '',
     fields: { rating: '', minus: '', add: '', remove: '', meta: '' },
   };
-  const APP_VERSION = '10.22';
+  const APP_VERSION = '10.23';
 
   // Справочники → живые переводы
   loc(EX, ['name']); loc(DAYS, ['title', 'place', 'sub', 'short']); locMap(LEVELS); locMap(SRC);
@@ -1950,13 +1953,15 @@
     if ((state.selected[day] || []).includes(id)) return true;
     return recommendedAssists(day, week).includes(id);
   }
+  // v10.23: подходы по нарастающей — последний подход = вес по плану, каждый предыдущий легче на a.ramp (не меньше 50%)
+  const rampLoad = (a, top, i, n) => a.ramp ? round(top * Math.max(.5, 1 - a.ramp * (n - 1 - i))) : top;
   function assistSets(id) {
     const s = state.session, week = s ? s.week : state.week, a = ASSISTS[id];
     const v = (s && s.assists[id]) || {};
     const plan = assistPlan(id, week);
     const n = clamp(Number(v.n ?? a.sets ?? 3), 1, 10);
     const load = v.load != null ? num(v.load) : plan.load;
-    const list = Array.from({ length: n }, (_, i) => { const x = (v.set || {})[i] || {}; return { reps: x.reps != null ? num(x.reps) : assistTarget(id), done: !!x.done, load }; });
+    const list = Array.from({ length: n }, (_, i) => { const x = (v.set || {})[i] || {}; return { reps: x.reps != null ? num(x.reps) : assistTarget(id), done: !!x.done, load: rampLoad(a, load, i, n) }; });
     return { n, load, plan, list, manualLoad: v.load != null };
   }
   function assistEntry(id) {
@@ -2985,7 +2990,7 @@
     const a = ASSISTS[id];
     if (!a.base) return `${esc(a.prescription || '')}${a.noProg ? '' : ` ${T('· цель {0}', [assistTarget(id)])}`} ${T('· вес {0}', [progOf(id).load ? T('авто') : T('вручную')])}`;
     const p = assistPct(a, week);
-    return `${Math.round(p * 100)}% TM ${esc(EX[a.base].name.toLowerCase())}${a.ratio ? ` × ${Math.round(a.ratio * 100)}%` : ''} · ${a.sets}×${assistTarget(id)}`;
+    return `${Math.round(p * 100)}% TM ${esc(EX[a.base].name.toLowerCase())}${a.ratio ? ` × ${Math.round(a.ratio * 100)}%` : ''} · ${a.sets}×${assistTarget(id)}${a.ramp ? ` ${T('· по нарастающей')}` : ''}`;
   }
   function autoLine(id, x) {
     const a = ASSISTS[id], p = progOf(id);
@@ -3986,7 +3991,7 @@
   const FIG_START = { pullup: 'a', dips: 'a', squat: 'a', deadlift: 'b', press: 'a', bench: 'a', rdl: 'a', row: 'a', swing: 'a' };
   // v9: у вспомогательных — свой текст, рисунок основного движения (если похож); BBB и FSL — те же движения
   const TECH_ALIAS = { pause_squat: 'squat', box_squat: 'squat', pause_bench: 'bench', pause_dl: 'deadlift', deficit_dl: 'deadlift', bbb_squat: 'squat', fsl_squat: 'squat', bbb_bench: 'bench', fsl_bench: 'bench', bbb_deadlift: 'deadlift', fsl_deadlift: 'deadlift', bbb_press: 'press', fsl_press: 'press' };
-  const FIG_ALIAS = { pause_squat: 'squat', box_squat: 'squat', pause_bench: 'bench', pause_dl: 'deadlift', deficit_dl: 'deadlift' };
+  const FIG_ALIAS = { pause_squat: 'squat', box_squat: 'squat', pause_bench: 'bench', cg_bench: 'bench', pause_dl: 'deadlift', deficit_dl: 'deadlift' };
   const techFor = id => { const t = TECH_ALIAS[id] || id; return TECH[t] ? t : null; };
   const figFor = id => FIG[id] ? id : FIG_ALIAS[id] || (FIG[TECH_ALIAS[id]] ? TECH_ALIAS[id] : null);
   function figPose(kind, e) {
@@ -4067,6 +4072,11 @@
       errors: ['Гриф «тонет» в груди во время паузы.', 'Таз отрывается от скамьи при выжимании.'],
       safety: 'Тяжёлый жим — со страхующим или с упорами.',
     },
+    cg_bench: {
+      cues: ['Хват на ширине плеч или чуть уже, запястья прямые над локтями.', 'Локти ближе к корпусу, опускай гриф к нижней части груди.', 'Выжимай вверх, локти разгибаются до конца — работает трицепс.', 'Вес по нарастающей: первые подходы легче, последний — по плану.'],
+      errors: ['Слишком узкий хват: ладони почти вместе нагружают запястья.', 'Локти разведены в стороны, как в обычном жиме.', 'Отбив грифа от груди.'],
+      safety: 'Боль в запястье или локте — хват чуть шире или вес меньше. Тяжёлый жим — со страхующим или с упорами.',
+    },
     rdl: {
       cues: ['Старт стоя, гриф в руках, колени чуть согнуты.', 'Отводи таз назад, гриф скользит вниз по бёдрам.', 'Опускай до натяжения задней поверхности бедра, спина нейтральная.', 'Вверх — толкая таз вперёд.'],
       errors: ['Круглая спина внизу.', 'Приседание вместо наклона: колени сгибаются слишком сильно.', 'Гриф уходит вперёд от ног.'],
@@ -4134,6 +4144,7 @@
   const MUS_LOAD = {
     squat:    { quads: 4, glutes: 4, adductors: 3, lowerback: 2, hamstrings: 2, abs: 2, obliques: 2, calves: 1, upperback: 1 },
     bench:    { chest: 4, triceps: 3, delts: 3, forearms: 1, lats: 1, upperback: 1 },
+    cg_bench: { triceps: 4, chest: 3, delts: 3, forearms: 1, lats: 1, upperback: 1 },
     deadlift: { glutes: 4, hamstrings: 4, lowerback: 4, quads: 3, traps: 3, upperback: 3, forearms: 3, lats: 2, adductors: 2, abs: 2, obliques: 2, calves: 1 },
     press:    { delts: 4, triceps: 3, traps: 3, abs: 2, obliques: 2, lowerback: 2, chest: 1, upperback: 1, glutes: 1 },
     rdl:      { hamstrings: 4, glutes: 4, lowerback: 3, forearms: 2, traps: 2, upperback: 2, adductors: 2, lats: 1, abs: 1 },
@@ -4148,7 +4159,7 @@
     jumps:    { quads: 4, calves: 4, glutes: 3, hamstrings: 2, shins: 2, abs: 1 },
     run:      { calves: 4, quads: 3, hamstrings: 3, glutes: 3, shins: 2, abs: 1, adductors: 1 },
   };
-  const musFor = id => { const t = TECH_ALIAS[id] || FIG_ALIAS[id] || id; return MUS_LOAD[t] ? t : null; };
+  const musFor = id => { if (MUS_LOAD[id]) return id; const t = TECH_ALIAS[id] || FIG_ALIAS[id] || id; return MUS_LOAD[t] ? t : null; };
   // Половина фигуры (левая), правая — зеркально. [мышца, путь]
   const MUS_FRONT = [
     ['traps', 'M45,26 Q40,31 35,34 L44,35 Z'],
@@ -4820,7 +4831,7 @@
   });
 
   // Для автотестов
-window.__tracker = { KB_DAYS, KB_ITEMS, KB_EX, kbPlan, est1rm, tmFrom1rm, setupOut, undoInfo, ytParse, get mp() { return mp; }, mpPlay, mpMin, mpResume, mpClose, mpWake, mpErr, get wakeLock() { return wakeLock; }, MUS_LOAD, MUS_NAMES, MUS_LEVELS, musFor, musSvg, musBlock, get state() { return state; }, get flow() { return flow; }, workoutSummary, warmList, stretchList, WARM_MOVES, STRETCHES, STRETCH_LEVELS, openFlow, closeFlow, flowTick, plannedSets, SCHEMES, PAIN_AREAS, readinessFactor, blockProgression, T, MISS, I18N_KEYS, LANGS, wEvaluate, wPlan, wWarmup, epley, floorStep, eqLoads, fitDown, stepUp, stepDown, eqCombo, setMixed, bwTestDue, backupDue, renderReminders, techFor, figFor, renderBwProgress, BW_W, BW_PROGRAMS, TECH, FIG, figSvg, openTech, closeTech, wSwitchHint, wCurLoad, bwDays, bwFinish, bwStart, applyLang, weekComplete: (w) => weekComplete(state, state.cycle, w), cycleStats: () => cycleStats(state), bwPlan, ladderTop, ladderBase, armstrongT, evaluateAssist, assistPlan, assistTarget, ASSISTS, AUTO, fivePlan, FIVE_DAYS, startRest, stopRest, extendRest, ISO_EX, ISO_LEVELS, isoPlan, isoPulsePlan, isoPulseDone, isoPush, isoBegin, isoStop, isoRecord, isoFinish, isoHolds, isoT, isoClampT, renderIso, get isoBus() { return isoBus; }, trackTm, e1rmPoints, e1rmTrend, liftChart, liftTrendText, save, evaluateStall, stallOpen, stallNewTm, stallCard, stallApply, finishSession, bodyDue, bodyDelta, bodySave, localDay, lastRir, sessionSets, platesFit, barKg, gearCard };
+window.__tracker = { KB_DAYS, KB_ITEMS, KB_EX, kbPlan, est1rm, tmFrom1rm, setupOut, undoInfo, ytParse, get mp() { return mp; }, mpPlay, mpMin, mpResume, mpClose, mpWake, mpErr, get wakeLock() { return wakeLock; }, MUS_LOAD, MUS_NAMES, MUS_LEVELS, musFor, musSvg, musBlock, get state() { return state; }, get flow() { return flow; }, workoutSummary, warmList, stretchList, WARM_MOVES, STRETCHES, STRETCH_LEVELS, openFlow, closeFlow, flowTick, plannedSets, SCHEMES, PAIN_AREAS, readinessFactor, blockProgression, T, MISS, I18N_KEYS, LANGS, wEvaluate, wPlan, wWarmup, epley, floorStep, eqLoads, fitDown, stepUp, stepDown, eqCombo, setMixed, bwTestDue, backupDue, renderReminders, techFor, figFor, renderBwProgress, BW_W, BW_PROGRAMS, TECH, FIG, figSvg, openTech, closeTech, wSwitchHint, wCurLoad, bwDays, bwFinish, bwStart, applyLang, weekComplete: (w) => weekComplete(state, state.cycle, w), cycleStats: () => cycleStats(state), bwPlan, ladderTop, ladderBase, armstrongT, evaluateAssist, assistPlan, assistTarget, assistSets, rampLoad, ASSISTS, AUTO, fivePlan, FIVE_DAYS, startRest, stopRest, extendRest, ISO_EX, ISO_LEVELS, isoPlan, isoPulsePlan, isoPulseDone, isoPush, isoBegin, isoStop, isoRecord, isoFinish, isoHolds, isoT, isoClampT, renderIso, get isoBus() { return isoBus; }, trackTm, e1rmPoints, e1rmTrend, liftChart, liftTrendText, save, evaluateStall, stallOpen, stallNewTm, stallCard, stallApply, finishSession, bodyDue, bodyDelta, bodySave, localDay, lastRir, sessionSets, platesFit, barKg, gearCard };
 })();
 </script>
 </body>
